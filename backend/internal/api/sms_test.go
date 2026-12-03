@@ -97,7 +97,11 @@ func TestSMSIngestion(t *testing.T) {
 		t.Fatal("unexpected AI processing", status)
 	}
 	// Same fingerprint in another account is independent; metadata stays owner-scoped.
-	foreign := signedTestToken(t, uuid.New())
+	foreignID := uuid.New()
+	if err := srv.provisionFromToken(ctx, signedTestToken(t, foreignID)); err != nil {
+		t.Fatal(err)
+	}
+	foreign := signedTestToken(t, foreignID)
 	second := apiRequest(t, srv, foreign, "POST", "/api/sms/devices", map[string]any{"label": "Other owner"})
 	var otherDevice struct {
 		Token string `json:"token"`

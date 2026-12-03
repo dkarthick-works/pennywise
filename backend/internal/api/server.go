@@ -42,21 +42,22 @@ func NewServer(cfg config.Config, pool *pgxpool.Pool) (*Server, error) {
 }
 
 func NewServerWithTransactionParser(cfg config.Config, pool *pgxpool.Pool, parser transactionparser.Parser) (*Server, error) {
-	proxy, err := auth.NewProxy(cfg.GoauthBaseURL)
-	if err != nil {
-		return nil, err
-	}
-	return &Server{
+	s := &Server{
 		now:               time.Now,
 		cfg:               cfg,
 		pool:              pool,
 		q:                 db.New(pool),
 		verifier:          auth.NewVerifier(cfg.JWTSecret, cfg.JWTUserClaim, cfg.JWTEmailClaim),
-		proxy:             proxy,
 		transactionParser: parser,
 		aiSlots:           make(chan struct{}, 4),
 		aiRateLimiter:     newAIUserRateLimiter(),
-	}, nil
+	}
+	proxy, err := auth.NewProxy(cfg.GoauthBaseURL, s.provisionFromToken)
+	if err != nil {
+		return nil, err
+	}
+	s.proxy = proxy
+	return s, nil
 }
 
 func (s *Server) Router() http.Handler {
@@ -84,11 +85,10 @@ func (s *Server) Router() http.Handler {
 	r.Get("/api/sms/device/senders", s.smsDeviceEndpoint(smsConfig))
 	r.Post("/api/sms/device/uploads", s.smsDeviceEndpoint(s.smsUpload))
 
-	// Everything else requires a valid access token, and ensures the user row
-	// (+ default settings + optional demo seed) exists.
+	// Everything else requires a valid access token. The user's rows were
+	// provisioned when that token was issued (login/refresh via the proxy).
 	r.Group(func(pr chi.Router) {
 		pr.Use(s.verifier.Middleware)
-		pr.Use(s.ensureUser)
 
 		pr.Get("/api/me", s.handleMe)
 		pr.Get("/api/profile", s.handleGetProfile)

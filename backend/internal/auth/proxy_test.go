@@ -1,6 +1,9 @@
 package auth
 
 import (
+	"compress/gzip"
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -58,7 +61,7 @@ func TestProxyForwardsRefreshCookieAndRewritesResponseCookies(t *testing.T) {
 	}))
 	defer upstream.Close()
 
-	proxy, err := NewProxy(upstream.URL)
+	proxy, err := NewProxy(upstream.URL, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,5 +83,82 @@ func TestProxyForwardsRefreshCookieAndRewritesResponseCookies(t *testing.T) {
 		if got[i] != want[i] {
 			t.Errorf("Set-Cookie[%d] = %q, want %q", i, got[i], want[i])
 		}
+	}
+}
+
+func TestProxyPassesIssuedTokenToHookAndRelaysBody(t *testing.T) {
+	t.Parallel()
+
+	const body = `{"access_token":"tok-123","token_type":"Bearer"}`
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Compress whenever allowed, like a real server might.
+		if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			w.Header().Set("Content-Encoding", "gzip")
+			gz := gzip.NewWriter(w)
+			_, _ = gz.Write([]byte(body))
+			_ = gz.Close()
+			return
+		}
+		_, _ = w.Write([]byte(body))
+	}))
+	defer upstream.Close()
+
+	var got string
+	proxy, err := NewProxy(upstream.URL, func(_ context.Context, tok string) error { got = tok; return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader("{}"))
+	req.Header.Set("Accept-Encoding", "gzip")
+	rec := httptest.NewRecorder()
+	proxy.Handler().ServeHTTP(rec, req)
+
+	if got != "tok-123" {
+		t.Fatalf("hook token = %q, want tok-123", got)
+	}
+	if rec.Code != http.StatusOK || rec.Body.String() != body {
+		t.Fatalf("response = %d %q, want 200 %q", rec.Code, rec.Body.String(), body)
+	}
+}
+
+func TestProxyFailsLoginWhenHookFails(t *testing.T) {
+	t.Parallel()
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"access_token":"tok"}`))
+	}))
+	defer upstream.Close()
+
+	proxy, err := NewProxy(upstream.URL, func(context.Context, string) error { return errors.New("db down") })
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	proxy.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/auth/refresh", nil))
+
+	if rec.Code != http.StatusBadGateway || strings.Contains(rec.Body.String(), "tok") {
+		t.Fatalf("response = %d %q, want 502 without token", rec.Code, rec.Body.String())
+	}
+}
+
+func TestProxySkipsHookForOtherAuthRoutes(t *testing.T) {
+	t.Parallel()
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"message":"ok"}`))
+	}))
+	defer upstream.Close()
+
+	proxy, err := NewProxy(upstream.URL, func(context.Context, string) error {
+		t.Error("hook called for signup")
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	proxy.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/auth/signup", strings.NewReader("{}")))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
 	}
 }

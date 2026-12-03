@@ -110,14 +110,17 @@ make generate                 # sqlc generate
 ### Trying it without Goauth
 
 ```bash
+go run ./cmd/seed -user 11111111-1111-1111-1111-111111111111 -email me@ledger.app   # provisions the user (no login)
 TOK=$(go run ./cmd/token -user 11111111-1111-1111-1111-111111111111 -email me@ledger.app)
-curl -s localhost:8080/api/me           -H "Authorization: Bearer $TOK"   # provisions + seeds demo
+curl -s localhost:8080/api/me           -H "Authorization: Bearer $TOK"
 curl -s "localhost:8080/api/transactions?month=2026-06" -H "Authorization: Bearer $TOK"
 ```
 
-A brand-new user is auto-provisioned on first authenticated request: default
-settings + template rows are created, and (when `SEED_DEMO_DATA=true`) the
-June/May 2026 demo dataset is planted.
+Users are provisioned when Goauth issues them a token: every successful
+`POST /api/auth/login` and `/api/auth/refresh` through the proxy creates the
+user row, default settings and General Reserve if missing (idempotent). Other
+API requests only verify the JWT and do no provisioning, so a token minted
+outside that flow (e.g. `cmd/token`) needs `cmd/seed` first.
 
 ## API
 
