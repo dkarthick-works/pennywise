@@ -10,6 +10,8 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type ctxKey int
@@ -78,6 +80,7 @@ func (v *Verifier) Middleware(next http.Handler) http.Handler {
 			http.Error(w, `{"error":"invalid or expired token"}`, http.StatusUnauthorized)
 			return
 		}
+		trace.SpanFromContext(r.Context()).SetAttributes(attribute.String("user.id", id.UserID.String()))
 		ctx := context.WithValue(r.Context(), userKey, id)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})

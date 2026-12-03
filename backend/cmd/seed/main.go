@@ -54,6 +54,9 @@ func main() {
 		// ignore "already exists" (no row returned) — only fail on real errors
 		log.Printf("ensure settings: %v (continuing)", err)
 	}
+	if err := qtx.EnsureGeneralReserve(ctx, uid); err != nil {
+		log.Fatalf("ensure general reserve: %v", err)
+	}
 	if err := seed.SeedTemplates(ctx, qtx, uid); err != nil {
 		log.Fatalf("seed templates: %v", err)
 	}

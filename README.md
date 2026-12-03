@@ -32,9 +32,9 @@ Sign-up and login require a running **Goauth** instance at `GOAUTH_BASE_URL` (de
 `http://localhost:8090`). To exercise the API without Goauth, mint a dev token — see
 [backend/README.md § Trying it without Goauth](backend/README.md).
 
-On first authenticated request a new user is auto-provisioned with default settings and
-templates; set `SEED_DEMO_DATA=true` to plant the demo dataset (documented in
-[backend/README.md](backend/README.md)).
+A user is provisioned (user row, default settings, General Reserve) when they log in or
+refresh their session; normal API requests only verify the JWT. See
+[backend/README.md](backend/README.md).
 
 ## Production
 

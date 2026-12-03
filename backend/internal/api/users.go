@@ -3,34 +3,27 @@ package api
 import (
 	"context"
 	"errors"
-	"log"
+	"fmt"
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/trace"
-
 	"github.com/ledger/backend/internal/auth"
 	"github.com/ledger/backend/internal/db"
 )
 
-// ensureUser mirrors the Goauth subject into our DB on first sight and
-// initialises settings + template labels for brand-new accounts.
-func (s *Server) ensureUser(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id, ok := auth.FromContext(r.Context())
-		if !ok {
-			writeErr(w, http.StatusUnauthorized, "unauthorized")
-			return
-		}
-		trace.SpanFromContext(r.Context()).SetAttributes(attribute.String("user.id", id.UserID.String()))
-		if err := s.provisionUser(r.Context(), id); err != nil {
-			log.Printf("provision user %s: %v", id.UserID, err)
-			writeErr(w, http.StatusInternalServerError, "could not provision account")
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+// provisionFromToken runs on every successful login and token refresh (see
+// auth.Proxy): it mirrors the Goauth subject into our DB and creates the
+// default settings and General Reserve if missing. Authenticated API requests
+// rely on these rows existing and do not re-check them.
+func (s *Server) provisionFromToken(ctx context.Context, accessToken string) error {
+	id, err := s.verifier.Parse(accessToken)
+	if err != nil {
+		return fmt.Errorf("provision: parse issued token: %w", err)
+	}
+	if err := s.provisionUser(ctx, id); err != nil {
+		return fmt.Errorf("provision user %s: %w", id.UserID, err)
+	}
+	return nil
 }
 
 func (s *Server) provisionUser(ctx context.Context, id auth.Identity) error {

@@ -13,7 +13,7 @@ import (
 	"github.com/ledger/backend/internal/auth"
 )
 
-func TestExistingUserGetsGeneralReserveOnAuthenticatedRequest(t *testing.T) {
+func TestExistingUserGetsGeneralReserveOnTokenIssue(t *testing.T) {
 	srv, pool, _, _ := setupCategoryAPITest(t)
 	defer pool.Close()
 
@@ -29,13 +29,13 @@ func TestExistingUserGetsGeneralReserveOnAuthenticatedRequest(t *testing.T) {
 		t.Fatalf("reserves before authenticated request = %d, want 0", before)
 	}
 
-	rr := apiRequest(t, srv, signedTestToken(t, userID), http.MethodGet, "/api/me", nil)
-	if rr.Code != http.StatusOK {
-		t.Fatalf("authenticated request status = %d body = %s", rr.Code, rr.Body.String())
+	// Login and refresh responses run provisionFromToken (see auth.Proxy).
+	if err := srv.provisionFromToken(context.Background(), signedTestToken(t, userID)); err != nil {
+		t.Fatalf("provision from token: %v", err)
 	}
 	reserves := listTestReserves(t, srv, signedTestToken(t, userID), false)
 	if len(reserves) != 1 || !reserves[0].IsGeneral {
-		t.Fatalf("reserves after authenticated request = %#v, want one General Reserve", reserves)
+		t.Fatalf("reserves after token issue = %#v, want one General Reserve", reserves)
 	}
 }
 

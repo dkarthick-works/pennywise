@@ -66,6 +66,17 @@ func Connect(ctx context.Context, rawURL string) (*pgxpool.Pool, error) {
 		return nil, err
 	}
 	cfg.MaxConnIdleTime = 5 * time.Minute
+	// Keep a couple of connections open through idle periods so requests don't
+	// pay a fresh connect (TCP/TLS/auth, cold statement cache). The idle reaper
+	// only closes connections above MinConns, and the health check refills to
+	// it in the background. URL params (pool_min_conns, ...) still win.
+	if cfg.MinConns == 0 {
+		cfg.MinConns = 2
+	}
+	// Spread hourly lifetime recycling so all connections don't reconnect at once.
+	if cfg.MaxConnLifetimeJitter == 0 {
+		cfg.MaxConnLifetimeJitter = 5 * time.Minute
+	}
 	// Query spans; bind parameters are never recorded (opt-in in otelpgx).
 	cfg.ConnConfig.Tracer = otelpgx.NewTracer(otelpgx.WithSpanNameFunc(SQLSpanName))
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
