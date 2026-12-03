@@ -90,7 +90,7 @@ Status: implemented on branch; Grafana Cloud hookup (A11) pending
 - [x] Test `internal/api/otel_test.go`: `chi.Walk` over `Router()`, call each route with an in-memory span recorder, and assert a span named `METHOD pattern` exists. New routes get covered automatically, and the test fails if the naming breaks.
 
 ### A11. Grafana Cloud
-- [ ] Create the stack and the OTLP connection (endpoint, instance ID, token)
+- [x] Create the stack and the OTLP connection (endpoint, instance ID, token). Local `backend/.env` configured; export accepted with no errors on 2026-12-03
 - [ ] Set `OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic <base64(instanceID:token)>` in production env
 - [ ] Traces visible in Tempo; metrics visible in Prometheus (`http_server_request_duration_seconds`)
 - [ ] Optional: a dashboard showing rate, errors and duration per route
