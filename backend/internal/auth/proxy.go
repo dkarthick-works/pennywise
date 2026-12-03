@@ -5,6 +5,8 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"strings"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 // Proxy forwards /api/auth/* requests to the external Goauth service, relaying
@@ -21,6 +23,7 @@ func NewProxy(goauthBaseURL string) (*Proxy, error) {
 		return nil, err
 	}
 	rp := httputil.NewSingleHostReverseProxy(target)
+	rp.Transport = otelhttp.NewTransport(http.DefaultTransport)
 
 	// Rewrite "/api/auth/login" → "<goauth>/auth/login" on the way out.
 	orig := rp.Director

@@ -990,6 +990,19 @@ Optional `OPENROUTER_API_KEY` + `OPENROUTER_MODEL` enable
 `POST /api/transactions/parse` (see § AI transaction previews); leave both empty
 to disable parsing without affecting other endpoints.
 
+### Observability (OpenTelemetry)
+
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` (plus `OTEL_EXPORTER_OTLP_HEADERS` for Grafana
+Cloud) to export traces and metrics; leave it empty to disable. Every `/api`
+request gets a span named by its route (`PATCH /api/transactions/{id}`) with
+`user.id` and `request.id`; SQL queries (named after the sqlc query), OpenRouter
+and Goauth calls appear as child spans. The SMS worker emits `sms.process_job`
+and `sms.retention_sweep`. Bodies, headers, query strings and SQL parameters are
+never recorded. `TestEveryRouteIsTraced` fails if a route stops producing a
+correctly named span. Local viewer: `docker compose --profile otel up -d jaeger`,
+endpoint `http://localhost:4318`, UI at http://localhost:16686. Plan and
+checklist: `roadmap/2026-12-03-opentelemetry-plan.md`.
+
 ### Production refresh-cookie gate
 
 Pennywise rewrites Goauth cookie paths from `/auth` to `/api/auth`, but preserves

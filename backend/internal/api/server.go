@@ -62,6 +62,7 @@ func NewServerWithTransactionParser(cfg config.Config, pool *pgxpool.Pool, parse
 func (s *Server) Router() http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
+	r.Use(otelMiddleware)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 	r.Use(cors.Handler(cors.Options{
@@ -93,9 +94,11 @@ func (s *Server) Router() http.Handler {
 		pr.Get("/api/profile", s.handleGetProfile)
 		pr.Put("/api/profile", s.handleUpdateProfile)
 
-		pr.Route("/api/admin", func(ar chi.Router) {
+		// Inline group (not pr.Route): a mounted sub-router would leave the
+		// trace span named "/api/admin/*" whenever requireAdmin rejects.
+		pr.Group(func(ar chi.Router) {
 			ar.Use(s.requireAdmin)
-			ar.Get("/users", s.handleAdminListUsers)
+			ar.Get("/api/admin/users", s.handleAdminListUsers)
 		})
 
 		pr.Get("/api/sms/drafts", s.handleListSMSDrafts)

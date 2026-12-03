@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/exaring/otelpgx"
 	"github.com/golang-migrate/migrate/v4"
 	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
@@ -65,6 +66,8 @@ func Connect(ctx context.Context, rawURL string) (*pgxpool.Pool, error) {
 		return nil, err
 	}
 	cfg.MaxConnIdleTime = 5 * time.Minute
+	// Query spans; bind parameters are never recorded (opt-in in otelpgx).
+	cfg.ConnConfig.Tracer = otelpgx.NewTracer(otelpgx.WithSpanNameFunc(SQLSpanName))
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
@@ -76,6 +79,21 @@ func Connect(ctx context.Context, rawURL string) (*pgxpool.Pool, error) {
 		return nil, err
 	}
 	return pool, nil
+}
+
+// SQLSpanName names a query span after its sqlc query ("-- name: GetUser :one"
+// → "GetUser"), falling back to the SQL verb ("UPDATE") for hand-written SQL.
+func SQLSpanName(stmt string) string {
+	stmt = strings.TrimSpace(stmt)
+	if rest, ok := strings.CutPrefix(stmt, "-- name: "); ok {
+		if name, _, ok := strings.Cut(rest, " "); ok {
+			return name
+		}
+	}
+	if verb, _, _ := strings.Cut(stmt, " "); verb != "" {
+		return strings.ToUpper(verb)
+	}
+	return "query"
 }
 
 // Migrate applies all up migrations embedded in the binary.
