@@ -110,26 +110,31 @@ func (s *Server) handleListCategoryMappings(w http.ResponseWriter, r *http.Reque
 }
 
 func (s *Server) handleListCategoryGroups(w http.ResponseWriter, r *http.Request) {
-	groups, err := s.q.ListCategoryGroups(r.Context(), userID(r))
+	ctx, uid := r.Context(), userID(r)
+	groups, err := s.q.ListCategoryGroups(ctx, uid)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not load category groups")
 		return
 	}
-	out := make([]CategoryGroupDTO, 0, len(groups))
-	for _, g := range groups {
-		mappings, err := s.q.ListCategoryMappingsByGroup(r.Context(), db.ListCategoryMappingsByGroupParams{
-			GroupID: g.ID,
-			UserID:  userID(r),
-		})
-		if err != nil {
-			writeErr(w, http.StatusInternalServerError, "could not load category groups")
-			return
+	out := make([]CategoryGroupDTO, len(groups))
+	if len(groups) == 0 {
+		writeJSON(w, http.StatusOK, out)
+		return
+	}
+	mappings, err := s.q.ListCategoryMappings(ctx, uid)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "could not load category groups")
+		return
+	}
+	groupIndex := make(map[uuid.UUID]int, len(groups))
+	for i, g := range groups {
+		groupIndex[g.ID] = i
+		out[i] = CategoryGroupDTO{ID: g.ID.String(), Name: g.Name, Mappings: []CategoryMappingBrief{}}
+	}
+	for _, m := range mappings {
+		if i, ok := groupIndex[m.GroupID]; ok {
+			out[i].Mappings = append(out[i].Mappings, CategoryMappingBrief{ID: m.ID.String(), RawCategory: m.RawCategory})
 		}
-		dto := CategoryGroupDTO{ID: g.ID.String(), Name: g.Name, Mappings: make([]CategoryMappingBrief, 0, len(mappings))}
-		for _, m := range mappings {
-			dto.Mappings = append(dto.Mappings, CategoryMappingBrief{ID: m.ID.String(), RawCategory: m.RawCategory})
-		}
-		out = append(out, dto)
 	}
 	writeJSON(w, http.StatusOK, out)
 }

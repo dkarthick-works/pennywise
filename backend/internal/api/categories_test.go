@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -15,6 +17,7 @@ import (
 	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	dbfs "github.com/ledger/backend/db"
@@ -62,7 +65,78 @@ func TestCategoryGroupWorkflow(t *testing.T) {
 	}
 }
 
+func TestListCategoryGroups(t *testing.T) {
+	tracer := &categoryListQueryTracer{}
+	srv, pool, token, ownerID := setupCategoryAPITestWithTracer(t, tracer)
+
+	assertList := func(want []CategoryGroupDTO, wantQueries int32) {
+		t.Helper()
+		tracer.count.Store(0)
+		rr := apiRequest(t, srv, token, http.MethodGet, "/api/category-groups", nil)
+		assertCategoryAPIResponse(t, rr, http.StatusOK, "")
+		var got []CategoryGroupDTO
+		if err := json.Unmarshal(rr.Body.Bytes(), &got); err != nil {
+			t.Fatalf("decode groups: %v", err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("groups = %s, want %+v", rr.Body.String(), want)
+		}
+		if gotQueries := tracer.count.Load(); gotQueries != wantQueries {
+			t.Errorf("category list queries = %d, want %d", gotQueries, wantQueries)
+		}
+	}
+	assertList([]CategoryGroupDTO{}, 1)
+
+	shopping := createGroup(t, srv, token, "Shopping")
+	bills := createGroup(t, srv, token, "Bills")
+	empty := createGroup(t, srv, token, "Empty")
+	otherID := uuid.New()
+	ctx := context.Background()
+	if err := srv.provisionUser(ctx, auth.Identity{UserID: otherID, Email: "other-category@example.com"}); err != nil {
+		t.Fatalf("provision other user: %v", err)
+	}
+	other := createGroup(t, srv, signedTestToken(t, otherID), "Other")
+
+	insertMapping := func(userID uuid.UUID, groupID, raw string) CategoryMappingBrief {
+		t.Helper()
+		var id uuid.UUID
+		if err := pool.QueryRow(ctx, `
+			INSERT INTO category_mappings (user_id, group_id, raw_category, normalized_category)
+			VALUES ($1, $2, $3, lower($3)) RETURNING id
+		`, userID, groupID, raw).Scan(&id); err != nil {
+			t.Fatalf("insert mapping: %v", err)
+		}
+		return CategoryMappingBrief{ID: id.String(), RawCategory: raw}
+	}
+	zara := insertMapping(ownerID, shopping.ID, "Zara")
+	amazon := insertMapping(ownerID, shopping.ID, "Amazon")
+	internet := insertMapping(ownerID, bills.ID, "Internet")
+	insertMapping(otherID, other.ID, "Private")
+	shopping.Mappings = []CategoryMappingBrief{amazon, zara}
+	bills.Mappings = []CategoryMappingBrief{internet}
+	empty.Mappings = []CategoryMappingBrief{}
+	assertList([]CategoryGroupDTO{bills, empty, shopping}, 2)
+}
+
+type categoryListQueryTracer struct {
+	count atomic.Int32
+}
+
+func (t *categoryListQueryTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	if strings.HasPrefix(data.SQL, "-- name: ListCategory") {
+		t.count.Add(1)
+	}
+	return ctx
+}
+
+func (*categoryListQueryTracer) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+
 func setupCategoryAPITest(t *testing.T) (*Server, *pgxpool.Pool, string, uuid.UUID) {
+	t.Helper()
+	return setupCategoryAPITestWithTracer(t, nil)
+}
+
+func setupCategoryAPITestWithTracer(t *testing.T, tracer pgx.QueryTracer) (*Server, *pgxpool.Pool, string, uuid.UUID) {
 	t.Helper()
 
 	rawURL := os.Getenv("PENNYWISE_TEST_DATABASE_URL")
@@ -73,12 +147,18 @@ func setupCategoryAPITest(t *testing.T) (*Server, *pgxpool.Pool, string, uuid.UU
 	ctx := context.Background()
 	migrateTestDB(t, rawURL)
 
-	pool, err := pgxpool.New(ctx, rawURL)
+	poolConfig, err := pgxpool.ParseConfig(rawURL)
+	if err != nil {
+		t.Fatalf("parse test db config: %v", err)
+	}
+	poolConfig.ConnConfig.Tracer = tracer
+	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
 		t.Fatalf("connect test db: %v", err)
 	}
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), "TRUNCATE users CASCADE")
+		pool.Close()
 	})
 	if _, err := pool.Exec(ctx, "TRUNCATE users CASCADE"); err != nil {
 		pool.Close()
