@@ -13,6 +13,8 @@ import (
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/shared"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 const maxSMSResponseBytes = 64 << 10
@@ -53,7 +55,7 @@ func newOpenRouterClient(cfg OpenRouterConfig) (*openRouterClient, error) {
 	if base == nil {
 		base = http.DefaultTransport
 	}
-	clone.Transport = smsResponseLimit{base}
+	clone.Transport = otelhttp.NewTransport(smsResponseLimit{base})
 	opts := []option.RequestOption{option.WithAPIKey(cfg.APIKey), option.WithBaseURL(strings.TrimRight(cfg.BaseURL, "/")),
 		option.WithHTTPClient(&clone), option.WithMaxRetries(0)} // The durable worker alone owns retries.
 	if cfg.SiteURL != "" {

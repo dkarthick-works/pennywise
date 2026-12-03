@@ -14,6 +14,8 @@ import (
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/shared"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 const (
@@ -63,7 +65,7 @@ func NewOpenRouterParser(cfg OpenRouterConfig) (*OpenRouterParser, error) {
 	if baseTransport == nil {
 		baseTransport = http.DefaultTransport
 	}
-	cloned.Transport = responseLimitTransport{base: baseTransport, maxBytes: maxProviderResponseBytes}
+	cloned.Transport = otelhttp.NewTransport(responseLimitTransport{base: baseTransport, maxBytes: maxProviderResponseBytes})
 
 	opts := []option.RequestOption{
 		option.WithAPIKey(cfg.APIKey),

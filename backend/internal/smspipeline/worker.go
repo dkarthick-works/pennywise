@@ -5,6 +5,11 @@ import (
 	"errors"
 	"log"
 	"time"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type WorkerOptions struct{ PollInterval, CallTimeout, LeaseDuration time.Duration }
@@ -31,11 +36,23 @@ func NewWorker(store Store, verifier Verifier, extractor Extractor, options Work
 
 // ProcessNext performs exactly one persisted stage. Retrying extraction never
 // calls verification again. No database transaction spans a provider request.
-func (w *Worker) ProcessNext(ctx context.Context) (bool, error) {
+func (w *Worker) ProcessNext(ctx context.Context) (_ bool, err error) {
 	job, err := w.store.Claim(ctx, w.now(), w.options.LeaseDuration)
 	if err != nil || job == nil {
 		return false, err
 	}
+	// Span starts after a successful claim so idle polls don't create traces.
+	// Never attach SMS text or sender.
+	ctx, span := otel.Tracer("smspipeline").Start(ctx, "sms.process_job", trace.WithAttributes(
+		attribute.String("sms.job_id", job.ID.String()),
+		attribute.String("user.id", job.UserID.String()),
+		attribute.String("sms.stage", job.Stage)))
+	defer func() {
+		if err != nil {
+			span.SetStatus(codes.Error, err.Error())
+		}
+		span.End()
+	}()
 	eligible, err := w.store.Eligible(ctx, *job, w.now())
 	if err != nil {
 		if errors.Is(err, ErrStaleClaim) {
@@ -97,6 +114,7 @@ func (w *Worker) recordFailure(ctx context.Context, job Job, cause error) error 
 	case errors.Is(cause, ErrInvalidResponse):
 		code = "invalid_ai_response"
 	}
+	trace.SpanFromContext(ctx).SetAttributes(attribute.String("sms.failure", code))
 	return w.store.Failed(ctx, job, code, w.now())
 }
 func (w *Worker) Run(ctx context.Context) {

@@ -16,5 +16,14 @@ services:
       timeout: 5s
       retries: 10
 
+  # Local trace viewer (UI on :16686, OTLP/HTTP on :4318). Opt-in:
+  # docker compose --profile otel up -d jaeger
+  jaeger:
+    image: jaegertracing/all-in-one:1.76.0
+    profiles: ["otel"]
+    ports:
+      - "16686:16686"
+      - "4318:4318"
+
 volumes:
   ledger_pgdata:

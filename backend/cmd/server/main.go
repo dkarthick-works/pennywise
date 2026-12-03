@@ -16,6 +16,7 @@ import (
 	"github.com/ledger/backend/internal/config"
 	"github.com/ledger/backend/internal/database"
 	"github.com/ledger/backend/internal/smspipeline"
+	"github.com/ledger/backend/internal/telemetry"
 	"github.com/ledger/backend/internal/transactionparser"
 )
 
@@ -34,6 +35,10 @@ func main() {
 		}
 	}
 	ctx := context.Background()
+	shutdownTelemetry, err := telemetry.Setup(ctx)
+	if err != nil {
+		log.Fatalf("telemetry: %v", err)
+	}
 
 	log.Println("running migrations…")
 	if err := database.Migrate(ctx, cfg.DatabaseURL); err != nil {
@@ -118,4 +123,8 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = httpServer.Shutdown(shutdownCtx)
+	// Send the last buffered batch of traces/metrics before exiting.
+	if err := shutdownTelemetry(shutdownCtx); err != nil {
+		log.Printf("telemetry shutdown: %v", err)
+	}
 }

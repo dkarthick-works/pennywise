@@ -63,6 +63,7 @@ func NewServerWithTransactionParser(cfg config.Config, pool *pgxpool.Pool, parse
 func (s *Server) Router() http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
+	r.Use(otelMiddleware)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 	// Place Sentry inside Recoverer so it captures and repanics; chi's

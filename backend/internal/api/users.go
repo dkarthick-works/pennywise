@@ -7,6 +7,8 @@ import (
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/ledger/backend/internal/auth"
 	"github.com/ledger/backend/internal/db"
@@ -21,6 +23,7 @@ func (s *Server) ensureUser(next http.Handler) http.Handler {
 			writeErr(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
+		trace.SpanFromContext(r.Context()).SetAttributes(attribute.String("user.id", id.UserID.String()))
 		if err := s.provisionUser(r.Context(), id); err != nil {
 			log.Printf("provision user %s: %v", id.UserID, err)
 			writeErr(w, http.StatusInternalServerError, "could not provision account")
