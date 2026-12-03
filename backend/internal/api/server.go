@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	sentryhttp "github.com/getsentry/sentry-go/http"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
@@ -66,21 +65,6 @@ func (s *Server) Router() http.Handler {
 	r.Use(otelMiddleware)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
-	// Place Sentry inside Recoverer so it captures and repanics; chi's
-	// Recoverer then preserves the API's existing panic response behavior.
-	sentryHandler := sentryhttp.New(sentryhttp.Options{Repanic: true})
-	r.Use(func(next http.Handler) http.Handler {
-		withSentry := sentryHandler.Handle(next)
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// SMS payloads and device credentials must never enter Sentry request
-			// capture. Recoverer still handles panics without recording bodies.
-			if strings.HasPrefix(r.URL.Path, "/api/sms/") {
-				next.ServeHTTP(w, r)
-				return
-			}
-			withSentry.ServeHTTP(w, r)
-		})
-	})
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   s.cfg.CORSOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
@@ -109,6 +93,13 @@ func (s *Server) Router() http.Handler {
 		pr.Get("/api/me", s.handleMe)
 		pr.Get("/api/profile", s.handleGetProfile)
 		pr.Put("/api/profile", s.handleUpdateProfile)
+
+		// Inline group (not pr.Route): a mounted sub-router would leave the
+		// trace span named "/api/admin/*" whenever requireAdmin rejects.
+		pr.Group(func(ar chi.Router) {
+			ar.Use(s.requireAdmin)
+			ar.Get("/api/admin/users", s.handleAdminListUsers)
+		})
 
 		pr.Get("/api/sms/drafts", s.handleListSMSDrafts)
 		pr.Put("/api/sms/drafts/{id}", s.handleUpdateSMSDraft)
@@ -243,7 +234,7 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "could not load user")
 		return
 	}
-	writeJSON(w, http.StatusOK, ProfileDTO{UserID: u.ID.String(), Email: u.Email, DisplayName: u.DisplayName})
+	writeJSON(w, http.StatusOK, profileDTO(u))
 }
 
 func userID(r *http.Request) uuid.UUID {

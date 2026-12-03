@@ -4,7 +4,6 @@ go 1.26.3
 
 require (
 	github.com/exaring/otelpgx v0.13.0
-	github.com/getsentry/sentry-go v0.49.0
 	github.com/go-chi/chi/v5 v5.3.0
 	github.com/go-chi/cors v1.2.2
 	github.com/golang-jwt/jwt/v5 v5.3.1

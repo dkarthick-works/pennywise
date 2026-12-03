@@ -16,13 +16,13 @@ Status: implemented on branch; Grafana Cloud hookup (A11) pending
 - The span is named after the chi **route pattern** (`PATCH /api/transactions/{id}`), not the raw URL, so IDs don't turn into thousands of separate span names.
 - `otelpgx` on the pgx pool turns every SQL query into a child span.
 - `otelhttp.NewTransport` on outgoing HTTP clients (OpenRouter, Goauth proxy) adds child spans and propagates the trace context.
-- If `OTEL_EXPORTER_OTLP_ENDPOINT` isn't set, telemetry does nothing (same as Sentry is optional today).
+- If `OTEL_EXPORTER_OTLP_ENDPOINT` isn't set, telemetry does nothing.
 
 ### Privacy rules (must hold for every endpoint)
 
 - [x] Never record request or response bodies.
 - [x] Never record the `Authorization` header, cookies or SMS device tokens.
-- [x] `/api/sms/*`: no SMS text, sender or payload in attributes (same reason they're excluded from Sentry).
+- [x] `/api/sms/*`: no SMS text, sender or payload in attributes (SMS content is private).
 - [x] Record SQL query names only, without the arguments (amounts and notes are private).
 - [x] User ID (UUID) is the only user attribute. No email or display name.
 
@@ -103,7 +103,7 @@ Status: implemented on branch; Grafana Cloud hookup (A11) pending
 
 ---
 
-## Part B: Endpoint checklist (103 routes, plus the SPA catch-all, which is excluded from tracing)
+## Part B: Endpoint checklist (104 routes, plus the SPA catch-all, which is excluded from tracing)
 
 Columns: **Span** means a named trace appears. **DB** means query child spans appear. **Out** means an outgoing-call span appears (only where the endpoint makes one; `n/a` otherwise).
 
@@ -272,6 +272,12 @@ Columns: **Span** means a named trace appears. **DB** means query child spans ap
 | [x] | PATCH | `/api/chits/{id}/installments/{installmentId}` |
 | [x] | DELETE | `/api/chits/{id}/installments/{installmentId}` |
 
+### Admin
+
+| Done | Method | Route | Notes |
+|---|---|---|---|
+| [x] | GET | `/api/admin/users` | Added on main (#39); covered by `TestEveryRouteIsTraced` |
+
 ### Months
 
 | Done | Method | Route |
@@ -294,4 +300,3 @@ Columns: **Span** means a named trace appears. **DB** means query child spans ap
 - Custom business metrics (e.g. transactions created per day): add once you know which numbers you want to watch.
 - Logs through OpenTelemetry: add when moving off the `log` package to `slog`.
 - Frontend (browser) tracing: add if slow pages need tracing from browser to backend.
-- Replacing Sentry: keep both for now.

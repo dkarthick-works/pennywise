@@ -131,6 +131,7 @@ only ever talks to this origin.
 | *      | `/api/auth/*` | proxied to Goauth (signup, login, refresh, logout, me, …) |
 | GET    | `/api/me` · `/api/profile` | current user / profile |
 | PUT    | `/api/profile` | update name + email |
+| GET    | `/api/admin/users?limit=50&offset=0` | admin only: users, joined date, non-zero transaction counts, totals |
 | GET    | `/api/settings` | currency, theme, templates, credit statement day, credit spending threshold |
 | PUT    | `/api/settings/preferences` | currency and theme |
 | PUT    | `/api/settings/credit-billing-cycle` | set/clear credit statement closing day (`1..31` or `null`) |
@@ -983,8 +984,8 @@ Handlers: `internal/api/chit_transfer.go`; transfer queries are in
 ## Configuration
 
 See `.env.example`. Key vars: `DATABASE_URL`, `JWT_SECRET` (must match Goauth),
-`JWT_USER_CLAIM`/`JWT_EMAIL_CLAIM`, `GOAUTH_BASE_URL`, `CORS_ORIGINS`,
-`SEED_DEMO_DATA`, and optional `SENTRY_DSN` enables backend error monitoring.
+`JWT_USER_CLAIM`/`JWT_EMAIL_CLAIM`, `GOAUTH_BASE_URL`, `CORS_ORIGINS`, and
+`SEED_DEMO_DATA`.
 Optional `OPENROUTER_API_KEY` + `OPENROUTER_MODEL` enable
 `POST /api/transactions/parse` (see § AI transaction previews); leave both empty
 to disable parsing without affecting other endpoints.
