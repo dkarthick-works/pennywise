@@ -88,7 +88,7 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
       } else if (e instanceof EventsApiError && e.status === 404) {
         setUnavailable(true); setError("This event is no longer available. Your unsaved text is preserved until you leave.");
       } else {
-        setError((e instanceof Error ? e.message : "Could not save event.") + (!base && e instanceof EventsApiError && !e.status ? ". The save may have reached the server. Check the Events list before creating again." : ""));
+        setError((e instanceof Error ? e.message : "Could not save event.") + (!base && e instanceof EventsApiError && !e.status ? ". The save may have reached the server. Check All events before creating again." : ""));
       }
     } finally { setPending(false); }
   }
@@ -100,7 +100,7 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
     finally { setPending(false); }
   }
   return <>
-    <button type="button" className="btn btn-soft" onClick={leave} disabled={pending}>← {base ? "Back to event" : "All events"}</button>
+    <button type="button" className="btn btn-soft" onClick={leave} disabled={pending}>← {base ? "Back to event" : "Back to events"}</button>
     <div className="page-head"><div><h1 className="page-title">{costMode ? "Record event costs" : base ? "Edit event" : "Create event"}</h1><p className="page-sub">{base ? base.name : "Start with a name. Add costs now or come back to them later."}</p></div></div>
     <form className="card card-pad event-form" onSubmit={submit}>
       <fieldset disabled={pending} className="event-fieldset">
@@ -140,7 +140,7 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
       </fieldset>
       {error && <p className="err-msg" role="alert" tabIndex={-1} ref={errorRef}>{error}</p>}
       {blocked && <button type="button" className="btn btn-soft" onClick={() => void reload()} disabled={pending}>Discard draft and reload</button>}
-      <div className="event-actions event-form-actions"><button type="submit" className="btn btn-primary" disabled={pending || blocked || unavailable}>{pending ? "Saving…" : costMode ? "Save costs" : base ? "Save event" : "Create event"}</button><button type="button" className="btn btn-ghost" onClick={leave} disabled={pending}>{unavailable ? "All events" : "Cancel"}</button></div>
+      <div className="event-actions event-form-actions"><button type="submit" className="btn btn-primary" disabled={pending || blocked || unavailable}>{pending ? "Saving…" : costMode ? "Save costs" : base ? "Save event" : "Create event"}</button><button type="button" className="btn btn-ghost" onClick={leave} disabled={pending}>{unavailable ? "Back to events" : "Cancel"}</button></div>
     </form>
   </>;
 }

@@ -29,19 +29,22 @@ export function EventListCard({ event, returnState }: { event: PlannedEvent; ret
   const canCompare = summary.actuals_complete && summary.budget_complete;
   const { remaining } = eventBudgetSnapshot(summary.expected_total, summary.actual_total);
   const variance = remaining > 0 ? `${money2(remaining)} under budget` : remaining < 0 ? `${money2(-remaining)} over budget` : "On budget";
-  return <article className="card card-pad event-list-item" role="listitem">
-    <div className="event-list-head">
-      <div className="event-list-title">
-        <h2 className="event-list-name"><Link to={`/events/${event.id}`} state={returnState}>{event.name}</Link></h2>
-        <span className="event-list-date"><IconCalendar size={14} />{event.target_date ? `${prettyDate(event.target_date)} ${event.target_date.slice(0, 4)}` : "Date not set"}</span>
+  const titleId = `event-title-${event.id}`;
+  return <article role="listitem">
+    <Link className="card card-pad event-list-item" to={`/events/${event.id}`} state={returnState} aria-labelledby={titleId}>
+      <div className="event-list-head">
+        <div className="event-list-title">
+          <h2 className="event-list-name" id={titleId}>{event.name}</h2>
+          <span className="event-list-date"><IconCalendar size={14} />{event.target_date ? `${prettyDate(event.target_date)} ${event.target_date.slice(0, 4)}` : "Date not set"}</span>
+        </div>
+        <div className="event-list-states"><EventStatusChip status={event.status} />{event.converted_transaction_id && <span className="chip event-converted-chip">In transactions</span>}</div>
+        <IconChevR size={18} />
       </div>
-      <div className="event-list-states"><EventStatusChip status={event.status} />{event.converted_transaction_id && <span className="chip event-converted-chip">In transactions</span>}</div>
-      <IconChevR size={18} />
-    </div>
-    {summary.item_count ? <dl className="event-list-metrics">
-      <div><dt>{summary.budget_complete ? "Expected" : "Known estimate"}</dt><dd>{summary.missing_expected_count === summary.item_count ? "—" : money2(summary.expected_total)}</dd></div>
-      <div><dt>{summary.actuals_complete ? "Actual" : "Recorded actual"}</dt><dd>{summary.missing_actual_count === summary.item_count ? "—" : money2(summary.actual_total)}</dd></div>
-      <div><dt>{canCompare ? "Budget result" : "Cost items"}</dt><dd>{canCompare ? variance : `${summary.item_count - summary.missing_actual_count}/${summary.item_count} actuals entered`}</dd></div>
-    </dl> : <p className="event-empty-line">No costs yet</p>}
+      {summary.item_count ? <dl className="event-list-metrics">
+        <div><dt>{summary.budget_complete ? "Expected" : "Known estimate"}</dt><dd>{summary.missing_expected_count === summary.item_count ? "—" : money2(summary.expected_total)}</dd></div>
+        <div><dt>{summary.actuals_complete ? "Actual" : "Recorded actual"}</dt><dd>{summary.missing_actual_count === summary.item_count ? "—" : money2(summary.actual_total)}</dd></div>
+        <div><dt>{canCompare ? "Budget result" : "Cost items"}</dt><dd>{canCompare ? variance : `${summary.item_count - summary.missing_actual_count}/${summary.item_count} actuals entered`}</dd></div>
+      </dl> : <p className="event-empty-line">No costs yet</p>}
+    </Link>
   </article>;
 }

@@ -6,15 +6,21 @@ import { EventsPage } from "./EventsPage";
 import { listEvents } from "../api/events";
 import { eventFixture } from "../test/eventFixture";
 vi.mock("../api/events", async original => ({ ...await original<typeof import("../api/events")>(), listEvents: vi.fn() }));
-function mount() { const qc = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } }); return render(<QueryClientProvider client={qc}><MemoryRouter initialEntries={["/events"]}><EventsPage /></MemoryRouter></QueryClientProvider>); }
+function mount(path = "/events") { const qc = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } }); return render(<QueryClientProvider client={qc}><MemoryRouter initialEntries={[path]}><EventsPage /></MemoryRouter></QueryClientProvider>); }
 beforeEach(() => vi.clearAllMocks());
 describe("Events list", () => {
-  it("shows empty state and separate create navigation", async () => {
+  it("defaults to in-progress events and lets users see all events from the empty state", async () => {
     vi.mocked(listEvents).mockResolvedValue({ events: [], limit: 50, offset: 0, has_more: false }); mount();
-    expect(await screen.findByText(/No events yet/)).toBeInTheDocument(); expect(screen.getByRole("link", { name: /Create your first/ })).toHaveAttribute("href", "/events/new");
+    expect(await screen.findByRole("heading", { name: "No in progress events" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "In progress" })).toHaveAttribute("aria-pressed", "true");
+    expect(listEvents).toHaveBeenLastCalledWith({ status: "in_progress", limit: 50, offset: 0 }, expect.any(AbortSignal));
+    fireEvent.click(screen.getByRole("button", { name: "Show all events" }));
+    expect(await screen.findByRole("heading", { name: "No events yet" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Create your first/ })).toHaveAttribute("href", "/events/new");
+    expect(listEvents).toHaveBeenLastCalledWith({ status: undefined, limit: 50, offset: 0 }, expect.any(AbortSignal));
   });
   it("renders server summaries, links, status filter, and next page", async () => {
-    vi.mocked(listEvents).mockResolvedValue({ events: [eventFixture()], limit: 50, offset: 0, has_more: true }); mount();
+    vi.mocked(listEvents).mockResolvedValue({ events: [eventFixture()], limit: 50, offset: 0, has_more: true }); mount("/events?status=all");
     expect(await screen.findByRole("link", { name: "Car service" })).toHaveAttribute("href", "/events/event-1");
     expect(screen.getByText("Date not set")).toBeInTheDocument();
     expect(screen.queryByText(/under budget/i)).not.toBeInTheDocument();
@@ -28,7 +34,7 @@ describe("Events list", () => {
   });
   it("marks converted events as already added to transactions", async () => {
     vi.mocked(listEvents).mockResolvedValue({ events: [eventFixture({ converted_transaction_id: "txn-1" })], limit: 50, offset: 0, has_more: false });
-    mount();
+    mount("/events?status=completed");
     expect(await screen.findByText("In transactions")).toBeInTheDocument();
   });
 });
