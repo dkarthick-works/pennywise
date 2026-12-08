@@ -137,13 +137,16 @@ function EventWorkspace({ id }: { id: string }) {
           <div><h2 className="card-h" id="event-cost-heading">Costs</h2><p className="muted">Saving costs here does not change your cash flow.</p></div>
           <button className={canConvert ? "btn btn-soft" : "btn btn-primary"} disabled={blocked} onClick={() => navigate(`${editPath}?focus=costs`, { state: location.state })}>{event.items.length ? "Record costs" : "Add costs"}</button>
         </div>
-        {!event.items.length ? <p className="event-empty-line">Nothing to track yet. Add a cost as soon as you have an estimate or a bill.</p> : <ul className="event-detail-items">
-          {event.items.map(item => <li className="event-detail-item" key={item.id}>
-            <h3>{item.name}</h3>
-            <div><span>Expected</span><p className={item.expected_cost === null ? "muted" : "num"}>{item.expected_cost === null ? "Not entered" : money2(item.expected_cost)}</p></div>
-            <div><span>Actual</span><p className={item.actual_cost === null ? "muted" : "num"}>{item.actual_cost === null ? "Not entered" : money2(item.actual_cost)}</p></div>
-          </li>)}
-        </ul>}
+        {!event.items.length ? <p className="event-empty-line">Nothing to track yet. Add a cost as soon as you have an estimate or a bill.</p> : <table className="event-detail-items" aria-label="Cost items">
+          <thead><tr><th scope="col">Item</th><th scope="col">Expected</th><th scope="col">Actual</th></tr></thead>
+          <tbody>
+            {event.items.map(item => <tr key={item.id}>
+              <th scope="row">{item.name}</th>
+              <td className={item.expected_cost === null ? "muted" : "num"}>{item.expected_cost === null ? "Not entered" : money2(item.expected_cost)}</td>
+              <td className={item.actual_cost === null ? "muted" : "num"}>{item.actual_cost === null ? "Not entered" : money2(item.actual_cost)}</td>
+            </tr>)}
+          </tbody>
+        </table>}
       </section>
       <section className="card card-pad" aria-labelledby="event-transactions-heading">
         <div className="event-panel-head">
