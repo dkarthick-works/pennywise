@@ -126,7 +126,15 @@ test("adding a transaction previews the amount and requires a separate confirmat
   await page.getByRole("button", { name: "Add cost item" }).click();
   await page.getByLabel("Item 1 name", { exact: true }).fill("Train ticket");
   await page.getByLabel("Item 1 actual incurred cost", { exact: true }).fill("420.50");
+  await page.getByRole("button", { name: "Add cost item" }).click();
+  await page.getByLabel("Item 2 name", { exact: true }).fill("Luggage");
+  await page.getByLabel("Item 2 actual incurred cost", { exact: true }).fill("0");
   await page.getByRole("button", { name: "Create event", exact: true }).click();
+  const costs = page.getByRole("table", { name: "Cost items" });
+  await expect(costs.getByText("Expected", { exact: true })).toHaveCount(1);
+  await expect(costs.getByText("Actual", { exact: true })).toHaveCount(1);
+  await expect(costs.getByRole("row", { name: /Train ticket/ })).toContainText("₹420.50");
+  await expect(costs.getByRole("row", { name: /Luggage/ })).toContainText("₹0");
   await page.getByRole("button", { name: "Complete event", exact: true }).click();
   await page.getByRole("button", { name: "Add to Transactions", exact: true }).click();
   const confirmation = page.getByRole("form", { name: "Add event to Transactions" });
