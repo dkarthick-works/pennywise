@@ -24,9 +24,19 @@ async function mockEvents(page: Page) {
     if (request.method() === "GET") return route.fulfill({ json: old });
     if (request.method() === "DELETE") {
       expect(request.headers()["if-match"]).toBe(`"${old!.version}"`);
+      if (old!.converted_transaction_id) financialWrites.push(`${path}?delete_transaction=${url.searchParams.get("delete_transaction")}`);
       events.delete(id); return route.fulfill({ status: 204 });
     }
     const body = request.postDataJSON();
+    if (path.endsWith("/convert-transaction")) {
+      expect(old!.status).toBe("completed");
+      expect(old!.converted_transaction_id).toBeNull();
+      expect(body.version).toBe(old!.version);
+      const converted = { ...old!, converted_transaction_id: "txn-1", target_date: body.date, version: old!.version + 1 };
+      financialWrites.push(path);
+      events.set(id, converted);
+      return route.fulfill({ json: converted });
+    }
     if (request.method() === "PUT" && body.version !== old!.version) return route.fulfill({ status: 409, json: { error: "event changed; reload before saving" } });
     let input: EventInput = body;
     const copying = path.endsWith("/duplicate");
@@ -38,6 +48,7 @@ async function mockEvents(page: Page) {
     const event: PlannedEventDetail = {
       id: eventID, name: input.name, note: input.note || "", target_date: input.target_date || null, status: input.status || "planned", suggestions_enabled: input.suggestions_enabled ?? true,
       version: request.method() === "PUT" ? old!.version + 1 : 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), items,
+      converted_transaction_id: request.method() === "PUT" ? old!.converted_transaction_id : null,
       summary: { item_count: items.length, expected_total: items.reduce((sum, i) => sum + (i.expected_cost ?? 0), 0), actual_total: items.reduce((sum, i) => sum + (i.actual_cost ?? 0), 0), missing_expected_count: items.filter(i => i.expected_cost === null).length, missing_actual_count: items.filter(i => i.actual_cost === null).length, budget_complete: items.length > 0 && items.every(i => i.expected_cost !== null), actuals_complete: complete, can_complete: complete },
     };
     events.set(eventID, event);
@@ -57,31 +68,39 @@ for (const viewport of [{ name: "desktop", width: 1440, height: 1000 }, { name: 
     await expect(page.getByRole("heading", { name: "Events", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "+ Create event", exact: true }).click();
     await page.getByLabel("Event name", { exact: true }).fill("Vehicle service");
-    await expect(page.getByRole("checkbox")).toBeChecked();
-    await page.getByRole("button", { name: "Add row", exact: true }).click();
+    await expect(page.getByRole("checkbox")).toBeHidden();
+    await page.getByRole("button", { name: "Add cost item", exact: true }).click();
+    await expect(page.getByLabel("Item 1 name", { exact: true })).toBeFocused();
+    expect(await page.locator(".event-items-editor").evaluate(editor => editor.scrollWidth <= editor.clientWidth)).toBe(true);
     await page.getByLabel("Item 1 name", { exact: true }).fill("Service bill");
     await page.getByLabel("Item 1 expected cost", { exact: true }).fill("8000.25");
     await page.getByRole("button", { name: "Create event", exact: true }).click();
     await expect(page).toHaveURL(/\/events\/event-1$/);
     await expect(page.getByRole("button", { name: "Complete event", exact: true })).toBeDisabled();
     await expect(page.getByText("Not entered", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Edit event", exact: true }).click();
+    await page.getByRole("button", { name: "Record costs", exact: true }).click();
+    await expect(page.getByLabel("Item 1 actual incurred cost", { exact: true })).toBeFocused();
     await page.getByLabel("Item 1 actual incurred cost", { exact: true }).fill("0");
-    await page.getByRole("button", { name: "Save event", exact: true }).click();
+    await expect(page.getByText("₹0 · 1/1 entered")).toBeVisible();
+    await page.getByRole("button", { name: "Save costs", exact: true }).click();
     await expect(page).toHaveURL(/\/events\/event-1$/);
     await page.getByRole("button", { name: "Complete event", exact: true }).click();
     await expect(page.getByText("Completed", { exact: true })).toBeVisible();
     expect(events.get("event-1")?.items[0].actual_cost).toBe(0);
-    await page.screenshot({ path: testInfo.outputPath("event-detail.png"), fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath("event-detail.png"), fullPage: true, animations: "disabled" });
+    await page.getByText("Manage event", { exact: true }).click();
     await page.getByRole("button", { name: "Duplicate", exact: true }).click();
     await page.getByRole("button", { name: "Create copy", exact: true }).click();
     await expect(page).toHaveURL(/\/events\/event-2\/edit$/);
     await expect(page.getByLabel("Event name", { exact: true })).toHaveValue("Vehicle service (copy)");
     await expect(page.getByLabel("Item 1 actual incurred cost", { exact: true })).toHaveValue("");
+    await page.getByText("Notes and settings", { exact: true }).click();
     await expect(page.getByLabel("Status", { exact: true })).toHaveValue("planned");
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(page).toHaveURL(/\/events\/event-2$/);
+    await page.getByText("Manage event", { exact: true }).click();
     await page.getByRole("button", { name: "Delete event", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm delete", exact: true }).click();
     await expect(page).toHaveURL(/\/events$/);
     await expect(page.getByRole("link", { name: "Vehicle service", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Vehicle service (copy)", exact: true })).toHaveCount(0);
@@ -89,6 +108,38 @@ for (const viewport of [{ name: "desktop", width: 1440, height: 1000 }, { name: 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
+
+test("adding a transaction previews the amount and requires a separate confirmation", async ({ page }) => {
+  const { events, financialWrites } = await mockEvents(page);
+  await page.goto("/events/new");
+  await page.getByLabel("Event name", { exact: true }).fill("Holiday");
+  await page.getByRole("button", { name: "Add cost item" }).click();
+  await page.getByLabel("Item 1 name", { exact: true }).fill("Train ticket");
+  await page.getByLabel("Item 1 actual incurred cost", { exact: true }).fill("420.50");
+  await page.getByRole("button", { name: "Create event", exact: true }).click();
+  await page.getByRole("button", { name: "Complete event", exact: true }).click();
+  await page.getByRole("button", { name: "Add to Transactions", exact: true }).click();
+  const confirmation = page.getByRole("form", { name: "Add event to Transactions" });
+  await expect(confirmation.getByText("₹420.50")).toBeVisible();
+  await expect(confirmation.getByLabel("Transaction date")).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+  await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
+  expect(financialWrites).toEqual([]);
+  await page.getByRole("button", { name: "Add to Transactions", exact: true }).click();
+  await confirmation.getByLabel("Transaction date").fill("2026-09-15");
+  await confirmation.getByLabel("Section").selectOption("essential");
+  const request = page.waitForRequest(r => r.url().endsWith("/convert-transaction"));
+  await confirmation.getByRole("button", { name: "Add transaction", exact: true }).click();
+  expect((await request).postDataJSON()).toEqual({ version: 2, date: "2026-09-15", section: "essential" });
+  await expect(page.getByRole("status")).toHaveText("Transaction added.");
+  await expect(page.getByRole("button", { name: "Add to Transactions", exact: true })).toHaveCount(0);
+  expect(events.get("event-1")?.converted_transaction_id).toBe("txn-1");
+  expect(financialWrites).toEqual(["/api/events/event-1/convert-transaction"]);
+  await page.getByText("Manage event", { exact: true }).click();
+  await page.getByRole("button", { name: "Delete event", exact: true }).click();
+  await page.getByRole("button", { name: "Delete event, keep transaction", exact: true }).click();
+  await expect(page).toHaveURL(/\/events$/);
+  expect(financialWrites).toEqual(["/api/events/event-1/convert-transaction", "/api/events/event-1?delete_transaction=false"]);
+});
 
 test("a stale event draft requires explicit reload", async ({ page }) => {
   const { events } = await mockEvents(page); page.on("dialog", dialog => dialog.accept());
