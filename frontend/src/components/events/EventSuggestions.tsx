@@ -42,7 +42,7 @@ function CurrentSuggestions({ month, timezone }: { month: string; timezone: stri
   // The server remains authoritative if client time differs from server time.
   if (data && data.current_month !== month) return null;
   return <section className="card card-pad event-suggestions" aria-label="Event suggestions">
-    <div className="event-section-head"><h2 className="card-h">Events you could consider this month</h2><Link to="/events">All events</Link></div>
+    <div className="event-section-head"><h2 className="card-h">Events you could consider this month</h2><Link to="/events?status=all">All events</Link></div>
     {query.isPending ? <p className="muted">Loading suggestions…</p> : query.isError ? <div role="alert"><p>Could not load event suggestions.</p><button className="btn btn-soft" onClick={() => void query.refetch()}>Retry suggestions</button></div> : !data?.events.length ? <p className="muted">No event suggestions right now. You can still plan and edit your events.</p> : <ul>{data.events.map(event => <li key={event.id}><div><strong>{event.name}</strong><p className="muted">{money2(event.summary.expected_total)}{event.target_date ? ` · ${prettyDate(event.target_date)}` : ""}</p></div><Link className="btn btn-soft" to={`/events/${event.id}`} aria-label={`View event: ${event.name}`}>View event</Link></li>)}</ul>}
     {(offset > 0 || data?.has_more) && <nav className="event-actions event-pagination" aria-label="Suggestion pages"><button className="btn btn-soft" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 5))}>Previous</button><button className="btn btn-soft" disabled={!data?.has_more} onClick={() => setOffset(offset + 5)}>Next</button></nav>}
   </section>;

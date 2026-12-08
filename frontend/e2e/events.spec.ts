@@ -102,10 +102,20 @@ for (const viewport of [{ name: "desktop", width: 1440, height: 1000 }, { name: 
     await page.getByRole("button", { name: "Delete event", exact: true }).click();
     await page.getByRole("button", { name: "Confirm delete", exact: true }).click();
     await expect(page).toHaveURL(/\/events$/);
+    await expect(page.getByRole("button", { name: "In progress", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Show all events", exact: true }).click();
     await expect(page.getByRole("link", { name: "Vehicle service", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Vehicle service (copy)", exact: true })).toHaveCount(0);
     expect(financialWrites).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    const card = page.getByRole("link", { name: "Vehicle service", exact: true });
+    await card.getByText("Budget result", { exact: true }).click();
+    await expect(page).toHaveURL(/\/events\/event-1$/);
+    await page.getByRole("link", { name: /Back to events/ }).click();
+    await expect(page).toHaveURL(/\/events\?status=all$/);
+    await card.click({ position: { x: 8, y: 8 } });
+    await expect(page).toHaveURL(/\/events\/event-1$/);
   });
 }
 

@@ -46,14 +46,12 @@
 .event-list-empty p { margin: 8px 0 14px; }
 .event-list { display: grid; gap: 10px; }
 .events-page .event-list .card { margin: 0; }
-.event-list-item { position: relative; min-width: 0; }
-.event-list-item:hover, .event-list-item:focus-within { border-color: var(--accent); }
+.event-list-item { display: block; min-width: 0; color: var(--ink); text-decoration: none; }
+.event-list-item:hover, .event-list-item:focus-visible { border-color: var(--accent); }
 .event-list-head { display: flex; align-items: center; gap: 12px; }
 .event-list-title { flex: 1; min-width: 0; }
 .event-list-name { margin: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
-.event-list-name a { color: var(--ink); text-decoration: none; }
-.event-list-name a::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-md); }
-.event-list-name a:hover { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+.event-list-item:hover .event-list-name { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
 .event-list-date { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--ink-2); }
 .event-list-states { display: flex; align-items: flex-end; flex-direction: column; gap: 4px; }
 .events-page .chip { margin: 0; }

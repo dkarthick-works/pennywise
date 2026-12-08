@@ -122,7 +122,7 @@ function EventWorkspace({ id }: { id: string }) {
   const unavailableMessage = query.error instanceof EventsApiError && query.error.status === 404 ? "This event is no longer available." : "Could not load this event.";
   const canConvert = event?.status === "completed" && !event.converted_transaction_id && event.summary.actual_total <= TRANSACTION_MAX;
   return <div className="content fade-in events-page">
-    <Link className="btn btn-soft" to={back}>← All events</Link>
+    <Link className="btn btn-soft" to={back}>← Back to events</Link>
     {!event ? query.isPending ? <p role="status">Loading event…</p> : <div role="alert"><p>{unavailableMessage}</p><button className="btn btn-soft" onClick={() => void query.refetch()}>Retry</button></div> : <>
       <div className="page-head event-workspace-head">
         <div><h1 className="page-title">{event.name}</h1><p className="page-sub">{event.target_date ? `Target date · ${prettyDate(event.target_date)} ${event.target_date.slice(0, 4)}` : "Date not set"}</p></div>
