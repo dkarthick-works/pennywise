@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getUnmappedCategories,
@@ -12,15 +12,16 @@ import {
   deleteCategoryMapping,
   groupSpendHistoryKeys,
 } from "../api/ledger";
-import { IconX } from "../components/ui/Icons";
+import { IconPlus, IconSearch, IconX } from "../components/ui/Icons";
 import type { CategoryGroup } from "../types";
+import "./categories.css";
 
 type Tab = "unmapped" | "groups";
 
 const catKeys = {
   unmapped: ["categories", "unmapped"] as const,
   groups: ["categories", "groups"] as const,
-  texts: (groupId: string, q: string) => ["categories", "texts", groupId, q] as const,
+  texts: (groupId: string) => ["categories", "texts", groupId] as const,
 };
 
 function invalidateAll(qc: ReturnType<typeof useQueryClient>) {
@@ -152,13 +153,16 @@ function AddCategoryTextControl({
   group: CategoryGroup;
   onChanged: () => void;
 }) {
+  const qc = useQueryClient();
+  const searchId = useId();
   const [term, setTerm] = useState("");
   const [err, setErr] = useState("");
   const query = term.trim();
   const debouncedQuery = useDebouncedValue(query);
+  const textsKey = catKeys.texts(group.id);
 
   const { data: matches = [], isFetching } = useQuery({
-    queryKey: catKeys.texts(group.id, debouncedQuery),
+    queryKey: [...textsKey, debouncedQuery],
     queryFn: () => getTransactionCategoryTexts({ q: debouncedQuery, excludeGroupId: group.id }),
     enabled: debouncedQuery.length > 0,
   });
@@ -166,8 +170,10 @@ function AddCategoryTextControl({
   const add = useMutation({
     mutationFn: (rawCategory: string) =>
       createCategoryMapping({ raw_category: rawCategory, group_id: group.id }),
-    onSuccess: () => {
-      setTerm("");
+    onSuccess: (_, rawCategory) => {
+      qc.setQueriesData<string[]>({ queryKey: textsKey }, (cached) =>
+        cached?.filter((text) => text !== rawCategory),
+      );
       setErr("");
       onChanged();
     },
@@ -177,40 +183,47 @@ function AddCategoryTextControl({
   });
 
   return (
-    <div style={{ marginBottom: 14 }}>
-      <input
-        className="input"
-        style={{ width: "100%", maxWidth: 360, padding: "8px 12px" }}
-        placeholder="Search transaction text to add…"
-        value={term}
-        onChange={(e) => { setTerm(e.target.value); setErr(""); }}
-      />
-      <p className="muted" style={{ fontSize: 12.5, margin: "6px 0 0" }}>
-        Add labels from your transactions, even if they already belong to another group.
+    <div className="category-group-picker">
+      <label className="category-group-section-title" htmlFor={searchId}>Add labels</label>
+      <div className="input-wrap input-wrap--lead category-group-search">
+        <span className="input-lead" aria-hidden="true"><IconSearch size={16} className="category-group-icon" /></span>
+        <input
+          id={searchId}
+          className="input"
+          placeholder="Search transaction text to add…"
+          aria-describedby={`${searchId}-hint`}
+          value={term}
+          onChange={(e) => { setTerm(e.target.value); setErr(""); }}
+        />
+      </div>
+      <p id={`${searchId}-hint`} className="category-group-note">
+        Labels can belong to more than one group.
       </p>
 
-      {err && <p style={{ color: "var(--neg)", fontSize: 12.5, margin: "8px 0 0" }}>{err}</p>}
+      {err && <p role="alert" className="category-group-error">{err}</p>}
 
       {debouncedQuery && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
-          {isFetching ? (
-            <span className="muted" style={{ fontSize: 12.5 }}>Searching…</span>
-          ) : matches.length === 0 ? (
-            <span className="muted" style={{ fontSize: 12.5 }}>No available transaction text found.</span>
-          ) : (
-            matches.map((text) => (
-              <button
-                key={text}
-                className="btn btn-soft"
-                style={{ justifyContent: "flex-start", padding: "7px 10px", width: "100%" }}
-                disabled={add.isPending}
-                onClick={() => add.mutate(text)}
-              >
-                {text}
-              </button>
-            ))
-          )}
-        </div>
+        matches.length === 0 ? (
+          <p role="status" className="category-group-note category-group-search-status">
+            {isFetching ? "Searching…" : "No available transaction text found."}
+          </p>
+        ) : (
+          <ul className="category-group-list category-group-results" aria-label="Matching labels">
+            {matches.map((text) => (
+              <li key={text}>
+                <button
+                  type="button"
+                  className="category-group-suggestion"
+                  disabled={add.isPending}
+                  onClick={() => add.mutate(text)}
+                >
+                  <span>{text}</span>
+                  <span className="category-group-add-icon" aria-hidden="true"><IconPlus size={15} className="category-group-icon" /></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )
       )}
     </div>
   );
@@ -223,6 +236,7 @@ function GroupCard({
   group: CategoryGroup;
   onChanged: () => void;
 }) {
+  const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(group.name);
 
@@ -238,81 +252,92 @@ function GroupCard({
 
   const removeMapping = useMutation({
     mutationFn: (mappingId: string) => deleteCategoryMapping(mappingId),
-    onSuccess: onChanged,
+    onSuccess: (_, mappingId) => {
+      qc.setQueryData<CategoryGroup[]>(catKeys.groups, (groups) =>
+        groups?.map((g) => g.id === group.id
+          ? { ...g, mappings: g.mappings.filter((m) => m.id !== mappingId) }
+          : g),
+      );
+      onChanged();
+    },
   });
 
   return (
-    <div className="card card-pad" style={{ marginBottom: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12, flexWrap: "wrap" }}>
+    <article className="card card-pad category-group-card">
+      <header className="category-group-header">
         {editing ? (
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flex: 1 }}>
+          <div className="category-group-rename">
             <input
               className="input"
-              style={{ maxWidth: 220, padding: "7px 10px" }}
+              aria-label="Group name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && rename.mutate()}
             />
-            <button className="btn btn-primary" style={{ padding: "6px 12px" }} onClick={() => rename.mutate()}>
-              Save
-            </button>
-            <button className="btn btn-soft" style={{ padding: "6px 12px" }} onClick={() => { setEditing(false); setName(group.name); }}>
-              Cancel
-            </button>
+            <div className="category-group-actions">
+              <button className="btn btn-primary" onClick={() => rename.mutate()}>
+                Save
+              </button>
+              <button className="btn btn-soft" onClick={() => { setEditing(false); setName(group.name); }}>
+                Cancel
+              </button>
+            </div>
           </div>
         ) : (
-          <h3 className="card-h" style={{ margin: 0 }}>{group.name}</h3>
+          <h2 className="category-group-name">{group.name}</h2>
         )}
         {!editing && (
-          <div style={{ display: "flex", gap: 8 }}>
-            <button className="btn btn-soft" style={{ padding: "6px 12px" }} onClick={() => setEditing(true)}>
+          <div className="category-group-actions">
+            <button className="btn btn-ghost" onClick={() => setEditing(true)}>
               Rename
             </button>
             <button
-              className="btn btn-soft"
-              style={{ padding: "6px 12px", color: "var(--neg)" }}
+              className="btn btn-ghost category-group-delete"
               onClick={() => { if (confirm(`Delete group "${group.name}" and its mappings? Text in other groups will stay there.`)) removeGroup.mutate(); }}
             >
               Delete group
             </button>
           </div>
         )}
-      </div>
+      </header>
 
-      <AddCategoryTextControl group={group} onChanged={onChanged} />
+      <div className="category-group-body">
+        <AddCategoryTextControl group={group} onChanged={onChanged} />
 
-      {group.mappings.length === 0 ? (
-        <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-          No category text in this group yet. Search your transactions to add some.
-        </p>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {group.mappings.map((m) => (
-            <div
-              key={m.id}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                flexWrap: "wrap",
-                padding: "8px 10px",
-                background: "var(--surface-2)",
-                borderRadius: 8,
-              }}
-            >
-              <span style={{ flex: "1 1 120px", fontSize: 13.5, fontWeight: 500 }}>{m.raw_category}</span>
-              <button
-                className="x-btn"
-                title="Remove from this group"
-                onClick={() => { if (confirm(`Remove "${m.raw_category}" from "${group.name}"? It may remain in other groups.`)) removeMapping.mutate(m.id); }}
-              >
-                <IconX size={14} />
-              </button>
-            </div>
-          ))}
+        <div className="category-group-assigned">
+          <h3 className="category-group-section-title">
+            Assigned labels <span className="category-group-count num">{group.mappings.length}</span>
+          </h3>
+          {removeMapping.isError && (
+            <p role="alert" className="category-group-error">
+              {errorMessage(removeMapping.error, "Could not remove label. Try again.")}
+            </p>
+          )}
+
+          {group.mappings.length === 0 ? (
+            <p className="category-group-note">No labels assigned yet. Search your transactions to add one.</p>
+          ) : (
+            <ul className="category-group-list" aria-label="Assigned labels">
+              {group.mappings.map((m) => (
+                <li key={m.id} className="category-group-mapping">
+                  <span>{m.raw_category}</span>
+                  <button
+                    type="button"
+                    className="x-btn"
+                    title="Remove from this group"
+                    aria-label={`Remove ${m.raw_category} from ${group.name}`}
+                    disabled={removeMapping.isPending}
+                    onClick={() => removeMapping.mutate(m.id)}
+                  >
+                    <IconX size={14} className="category-group-icon" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-      )}
-    </div>
+      </div>
+    </article>
   );
 }
 

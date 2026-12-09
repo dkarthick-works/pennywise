@@ -1,0 +1,181 @@
+.category-group-card {
+  margin-bottom: 16px;
+}
+
+.category-group-header,
+.category-group-rename,
+.category-group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.category-group-header {
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.category-group-name {
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.category-group-rename {
+  flex: 1;
+  min-width: 0;
+}
+
+.category-group-rename .input {
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 320px;
+  min-height: 40px;
+  padding: 8px 12px;
+}
+
+.category-group-actions .btn {
+  width: auto;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.category-group-actions .category-group-delete {
+  border-color: transparent;
+  color: var(--ink-2);
+}
+
+.category-group-actions .category-group-delete:hover {
+  background: var(--neg-soft);
+  color: var(--neg);
+}
+
+.category-group-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-items: start;
+  gap: 20px;
+}
+
+.category-group-picker,
+.category-group-assigned {
+  min-width: 0;
+}
+
+.category-group-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.category-group-count {
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.category-group-search .input {
+  min-height: 44px;
+  padding-block: 8px;
+}
+
+.category-group-search .input::placeholder,
+.category-group-note {
+  color: var(--ink-2);
+}
+
+.category-group-note,
+.category-group-error {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.category-group-search + .category-group-note { margin-top: 6px; }
+.category-group-search-status,
+.category-group-error { margin-block: 8px; }
+.category-group-error { color: var(--neg); }
+
+.category-group-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.category-group-list > li + li { border-top: 1px solid var(--border-2); }
+.category-group-results { margin-top: 10px; }
+
+.category-group-suggestion,
+.category-group-mapping {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 6px 0 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.category-group-suggestion {
+  width: 100%;
+  padding: 8px 10px 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+
+.category-group-results li:first-child button { border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.category-group-results li:last-child button { border-radius: 0 0 var(--r-sm) var(--r-sm); }
+.category-group-results li:only-child button { border-radius: var(--r-sm); }
+.category-group-suggestion:hover:not(:disabled) { background: var(--surface-2); }
+
+.category-group-add-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 25px;
+  height: 25px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.category-group-mapping { background: var(--surface-2); }
+.category-group-mapping:first-child { border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.category-group-mapping:last-child { border-radius: 0 0 var(--r-sm) var(--r-sm); }
+.category-group-mapping:only-child { border-radius: var(--r-sm); }
+
+.category-group-mapping .x-btn {
+  flex: 0 0 40px;
+  height: 40px;
+  color: var(--ink-2);
+}
+
+.category-group-mapping .x-btn:hover:not(:disabled) { color: var(--neg); }
+.category-group-card button:focus-visible {
+  position: relative;
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -2px;
+}
+
+.category-group-card button:disabled { cursor: wait; opacity: .65; }
