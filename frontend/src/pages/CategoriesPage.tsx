@@ -20,7 +20,7 @@ type Tab = "unmapped" | "groups";
 const catKeys = {
   unmapped: ["categories", "unmapped"] as const,
   groups: ["categories", "groups"] as const,
-  texts: (groupId: string, q: string) => ["categories", "texts", groupId, q] as const,
+  texts: (groupId: string) => ["categories", "texts", groupId] as const,
 };
 
 function invalidateAll(qc: ReturnType<typeof useQueryClient>) {
@@ -152,13 +152,15 @@ function AddCategoryTextControl({
   group: CategoryGroup;
   onChanged: () => void;
 }) {
+  const qc = useQueryClient();
   const [term, setTerm] = useState("");
   const [err, setErr] = useState("");
   const query = term.trim();
   const debouncedQuery = useDebouncedValue(query);
+  const textsKey = catKeys.texts(group.id);
 
   const { data: matches = [], isFetching } = useQuery({
-    queryKey: catKeys.texts(group.id, debouncedQuery),
+    queryKey: [...textsKey, debouncedQuery],
     queryFn: () => getTransactionCategoryTexts({ q: debouncedQuery, excludeGroupId: group.id }),
     enabled: debouncedQuery.length > 0,
   });
@@ -166,8 +168,10 @@ function AddCategoryTextControl({
   const add = useMutation({
     mutationFn: (rawCategory: string) =>
       createCategoryMapping({ raw_category: rawCategory, group_id: group.id }),
-    onSuccess: () => {
-      setTerm("");
+    onSuccess: (_, rawCategory) => {
+      qc.setQueriesData<string[]>({ queryKey: textsKey }, (cached) =>
+        cached?.filter((text) => text !== rawCategory),
+      );
       setErr("");
       onChanged();
     },
@@ -193,7 +197,7 @@ function AddCategoryTextControl({
 
       {debouncedQuery && (
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
-          {isFetching ? (
+          {isFetching && matches.length === 0 ? (
             <span className="muted" style={{ fontSize: 12.5 }}>Searching…</span>
           ) : matches.length === 0 ? (
             <span className="muted" style={{ fontSize: 12.5 }}>No available transaction text found.</span>
@@ -223,6 +227,7 @@ function GroupCard({
   group: CategoryGroup;
   onChanged: () => void;
 }) {
+  const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(group.name);
 
@@ -238,7 +243,14 @@ function GroupCard({
 
   const removeMapping = useMutation({
     mutationFn: (mappingId: string) => deleteCategoryMapping(mappingId),
-    onSuccess: onChanged,
+    onSuccess: (_, mappingId) => {
+      qc.setQueryData<CategoryGroup[]>(catKeys.groups, (groups) =>
+        groups?.map((g) => g.id === group.id
+          ? { ...g, mappings: g.mappings.filter((m) => m.id !== mappingId) }
+          : g),
+      );
+      onChanged();
+    },
   });
 
   return (
@@ -281,6 +293,12 @@ function GroupCard({
 
       <AddCategoryTextControl group={group} onChanged={onChanged} />
 
+      {removeMapping.isError && (
+        <p role="alert" style={{ color: "var(--neg)", fontSize: 12.5, margin: "0 0 8px" }}>
+          {errorMessage(removeMapping.error, "Could not remove label. Try again.")}
+        </p>
+      )}
+
       {group.mappings.length === 0 ? (
         <p className="muted" style={{ fontSize: 13, margin: 0 }}>
           No category text in this group yet. Search your transactions to add some.
@@ -302,9 +320,12 @@ function GroupCard({
             >
               <span style={{ flex: "1 1 120px", fontSize: 13.5, fontWeight: 500 }}>{m.raw_category}</span>
               <button
+                type="button"
                 className="x-btn"
                 title="Remove from this group"
-                onClick={() => { if (confirm(`Remove "${m.raw_category}" from "${group.name}"? It may remain in other groups.`)) removeMapping.mutate(m.id); }}
+                aria-label={`Remove ${m.raw_category} from ${group.name}`}
+                disabled={removeMapping.isPending}
+                onClick={() => removeMapping.mutate(m.id)}
               >
                 <IconX size={14} />
               </button>
