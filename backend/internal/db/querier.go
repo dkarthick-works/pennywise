@@ -25,7 +25,7 @@ type Querier interface {
 	DailyCategorySuggestions(ctx context.Context, userID uuid.UUID) ([]string, error)
 	DeleteAnyReserveOperation(ctx context.Context, arg DeleteAnyReserveOperationParams) (int64, error)
 	DeleteCategoryGroup(ctx context.Context, arg DeleteCategoryGroupParams) error
-	DeleteCategoryMapping(ctx context.Context, arg DeleteCategoryMappingParams) error
+	DeleteCategoryMapping(ctx context.Context, arg DeleteCategoryMappingParams) (int64, error)
 	DeleteChit(ctx context.Context, arg DeleteChitParams) (int64, error)
 	DeleteChitInstallment(ctx context.Context, arg DeleteChitInstallmentParams) (int64, error)
 	DeleteLent(ctx context.Context, arg DeleteLentParams) (int64, error)
@@ -45,7 +45,8 @@ type Querier interface {
 	EnsureSettings(ctx context.Context, userID uuid.UUID) (UserSetting, error)
 	GetAdminSummary(ctx context.Context) (GetAdminSummaryRow, error)
 	GetCategoryGroup(ctx context.Context, arg GetCategoryGroupParams) (CategoryGroup, error)
-	GetCategoryMapping(ctx context.Context, arg GetCategoryMappingParams) (CategoryMapping, error)
+	// The left join preserves an owned group even when no transactions match.
+	GetCategoryGroupTransactionsForMonth(ctx context.Context, arg GetCategoryGroupTransactionsForMonthParams) ([]GetCategoryGroupTransactionsForMonthRow, error)
 	GetChit(ctx context.Context, arg GetChitParams) (GetChitRow, error)
 	GetEvent(ctx context.Context, arg GetEventParams) (Event, error)
 	GetGeneratedReserveTransaction(ctx context.Context, arg GetGeneratedReserveTransactionParams) (ReserveOperationTransaction, error)
@@ -118,7 +119,6 @@ type Querier interface {
 	ListTemplatesBySection(ctx context.Context, arg ListTemplatesBySectionParams) ([]Template, error)
 	ListTransactionCategoryTexts(ctx context.Context, arg ListTransactionCategoryTextsParams) ([]string, error)
 	ListTransactionsByDateRange(ctx context.Context, arg ListTransactionsByDateRangeParams) ([]Transaction, error)
-	ListTransactionsByGroupForMonth(ctx context.Context, arg ListTransactionsByGroupForMonthParams) ([]Transaction, error)
 	ListTransactionsByMonth(ctx context.Context, arg ListTransactionsByMonthParams) ([]Transaction, error)
 	// Record open-month UI: newest activity first. Public month list stays chronological.
 	ListTransactionsByMonthRecent(ctx context.Context, arg ListTransactionsByMonthRecentParams) ([]Transaction, error)
@@ -157,7 +157,6 @@ type Querier interface {
 	// (used when editing an existing repayment so it does not count against itself).
 	SumRepaymentsForLent(ctx context.Context, arg SumRepaymentsForLentParams) (pgtype.Numeric, error)
 	SumSpendByGroupsForMonth(ctx context.Context, arg SumSpendByGroupsForMonthParams) ([]SumSpendByGroupsForMonthRow, error)
-	SumTransactionsByGroupForMonth(ctx context.Context, arg SumTransactionsByGroupForMonthParams) (pgtype.Numeric, error)
 	UpdateCategoryGroupName(ctx context.Context, arg UpdateCategoryGroupNameParams) (CategoryGroup, error)
 	UpdateChit(ctx context.Context, arg UpdateChitParams) (Chit, error)
 	UpdateChitInstallment(ctx context.Context, arg UpdateChitInstallmentParams) (ChitInstallment, error)
