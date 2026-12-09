@@ -706,8 +706,9 @@ month (newest first). Same category-matching rules as group spend. Returns
 }
 ```
 
-Handler: `internal/api/group_transactions.go`; queries
-`ListTransactionsByGroupForMonth` and `SumTransactionsByGroupForMonth`.
+Handler: `internal/api/group_transactions.go`; query
+`GetCategoryGroupTransactionsForMonth` loads the owned group, matching rows,
+and their total in one statement.
 
 ### Category groups
 

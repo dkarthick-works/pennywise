@@ -66,7 +66,7 @@ func TestCategoryGroupWorkflow(t *testing.T) {
 }
 
 func TestListCategoryGroups(t *testing.T) {
-	tracer := &categoryListQueryTracer{}
+	tracer := &categoryQueryTracer{}
 	srv, pool, token, ownerID := setupCategoryAPITestWithTracer(t, tracer)
 
 	assertList := func(want []CategoryGroupDTO, wantQueries int32) {
@@ -118,18 +118,121 @@ func TestListCategoryGroups(t *testing.T) {
 	assertList([]CategoryGroupDTO{bills, empty, shopping}, 2)
 }
 
-type categoryListQueryTracer struct {
+func TestCategoryGroupTransactions(t *testing.T) {
+	tracer := &categoryQueryTracer{}
+	srv, pool, token, ownerID := setupCategoryAPITestWithTracer(t, tracer)
+	ctx := context.Background()
+	otherID := uuid.New()
+	if err := srv.provisionUser(ctx, auth.Identity{UserID: otherID, Email: "other-category@example.com"}); err != nil {
+		t.Fatalf("provision other user: %v", err)
+	}
+	group := createGroup(t, srv, token, "Shopping")
+	empty := createGroup(t, srv, token, "Empty")
+	otherToken := signedTestToken(t, otherID)
+	other := createGroup(t, srv, otherToken, "Other")
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO transactions (user_id, section, category, amount, txn_date, kind, created_at)
+		VALUES
+			($1, 'daily', 'Online Shop', 0.10, '2026-06-01', 'cash', '2026-06-01T10:00:00Z'),
+			($1, 'daily', ' ONLINE   SHOP ', 0.20, '2026-06-01', 'credit', '2026-06-01T11:00:00Z'),
+			($1, 'daily', 'Online Shop', 3, '2026-06-30', 'cash', '2026-06-30T10:00:00Z'),
+			($1, 'daily', 'Online Shop', 20, '2026-05-31', 'cash', now()),
+			($1, 'daily', 'Online Shop', 30, '2026-07-01', 'cash', now()),
+			($1, 'daily', 'Unmapped', 40, '2026-06-01', 'cash', now()),
+			($2, 'daily', 'Online Shop', 50, '2026-06-01', 'cash', now())
+	`, ownerID, otherID); err != nil {
+		t.Fatalf("insert transactions: %v", err)
+	}
+	mapCategory(t, srv, token, "Online Shop", group.ID, http.StatusCreated, "")
+	mapCategory(t, srv, otherToken, "Online Shop", other.ID, http.StatusCreated, "")
+
+	request := func(groupID string, status int) *httptest.ResponseRecorder {
+		t.Helper()
+		tracer.count.Store(0)
+		rr := apiRequest(t, srv, token, http.MethodGet, "/api/category-groups/"+groupID+"/transactions?month=2026-06", nil)
+		if rr.Code != status {
+			t.Fatalf("status = %d, want %d: %s", rr.Code, status, rr.Body.String())
+		}
+		if queries := tracer.count.Load(); queries != 1 {
+			t.Errorf("category group transactions executed %d queries, want 1", queries)
+		}
+		return rr
+	}
+	decode := func(rr *httptest.ResponseRecorder) CategoryGroupTransactionsDTO {
+		t.Helper()
+		var got CategoryGroupTransactionsDTO
+		if err := json.Unmarshal(rr.Body.Bytes(), &got); err != nil {
+			t.Fatalf("decode transactions: %v", err)
+		}
+		return got
+	}
+
+	got := decode(request(group.ID, http.StatusOK))
+	if got.GroupID != group.ID || got.GroupName != "Shopping" || got.Month != "2026-06" || got.Total != 3.30 {
+		t.Errorf("unexpected response metadata: %+v", got)
+	}
+	var amounts []float64
+	for _, txn := range got.Transactions {
+		amounts = append(amounts, txn.Amount)
+	}
+	if !reflect.DeepEqual(amounts, []float64{3, 0.20, 0.10}) {
+		t.Errorf("transaction amounts in response order = %v, want [3 0.20 0.10]", amounts)
+	}
+
+	got = decode(request(empty.ID, http.StatusOK))
+	want := CategoryGroupTransactionsDTO{GroupID: empty.ID, GroupName: "Empty", Month: "2026-06", Transactions: []TransactionDTO{}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("empty group response = %+v, want %+v", got, want)
+	}
+	request(other.ID, http.StatusNotFound)
+	request(uuid.NewString(), http.StatusNotFound)
+}
+
+func TestDeleteCategoryMapping(t *testing.T) {
+	tracer := &categoryQueryTracer{}
+	srv, pool, token, ownerID := setupCategoryAPITestWithTracer(t, tracer)
+	ctx := context.Background()
+	otherID := uuid.New()
+	if err := srv.provisionUser(ctx, auth.Identity{UserID: otherID, Email: "other-category@example.com"}); err != nil {
+		t.Fatalf("provision other user: %v", err)
+	}
+	group := createGroup(t, srv, token, "Shopping")
+	var mappingID uuid.UUID
+	if err := pool.QueryRow(ctx, `
+		INSERT INTO category_mappings (user_id, group_id, raw_category, normalized_category)
+		VALUES ($1, $2, 'Amazon', 'amazon') RETURNING id
+	`, ownerID, group.ID).Scan(&mappingID); err != nil {
+		t.Fatalf("insert mapping: %v", err)
+	}
+
+	request := func(requestToken, id string, status int, message string, queries int32) {
+		t.Helper()
+		tracer.count.Store(0)
+		rr := apiRequest(t, srv, requestToken, http.MethodDelete, "/api/category-mappings/"+id, nil)
+		assertCategoryAPIResponse(t, rr, status, message)
+		if status == http.StatusNoContent && rr.Body.Len() != 0 {
+			t.Errorf("delete returned a body: %s", rr.Body.String())
+		}
+		if got := tracer.count.Load(); got != queries {
+			t.Errorf("delete mapping executed %d queries, want %d", got, queries)
+		}
+	}
+	request(token, "invalid", http.StatusBadRequest, "invalid id", 0)
+	request(signedTestToken(t, otherID), mappingID.String(), http.StatusNotFound, "mapping not found", 1)
+	request(token, mappingID.String(), http.StatusNoContent, "", 1)
+	request(token, mappingID.String(), http.StatusNotFound, "mapping not found", 1)
+}
+
+type categoryQueryTracer struct {
 	count atomic.Int32
 }
 
-func (t *categoryListQueryTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
-	if strings.HasPrefix(data.SQL, "-- name: ListCategory") {
-		t.count.Add(1)
-	}
+func (t *categoryQueryTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryStartData) context.Context {
+	t.count.Add(1)
 	return ctx
 }
 
-func (*categoryListQueryTracer) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+func (*categoryQueryTracer) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
 
 func setupCategoryAPITest(t *testing.T) (*Server, *pgxpool.Pool, string, uuid.UUID) {
 	t.Helper()
