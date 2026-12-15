@@ -73,6 +73,10 @@ func Connect(ctx context.Context, rawURL string) (*pgxpool.Pool, error) {
 	if cfg.MinConns == 0 {
 		cfg.MinConns = 2
 	}
+	// Keep 2 warm idle connections ready for bursts; URL params still win.
+	if cfg.MinIdleConns == 0 {
+		cfg.MinIdleConns = 2
+	}
 	// Spread hourly lifetime recycling so all connections don't reconnect at once.
 	if cfg.MaxConnLifetimeJitter == 0 {
 		cfg.MaxConnLifetimeJitter = 5 * time.Minute
