@@ -49,7 +49,7 @@ func (s *Server) handleSetMonthClosed(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, MonthStateDTO{Month: st.Month, Closed: st.Closed, Seeded: st.Seeded})
 }
 
-// handleOpenMonth clones the essential + flexible templates (blank amounts) into
+// handleOpenMonth clones the essential templates (blank amounts) into
 // a month the first time it is opened, then returns that month's transactions.
 // Mirrors the prototype's auto-clone-on-navigation behaviour, server-side.
 func (s *Server) handleOpenMonth(w http.ResponseWriter, r *http.Request) {
@@ -69,7 +69,7 @@ func (s *Server) handleOpenMonth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !seeded {
-		tmpls, err := s.q.ListTemplates(ctx, uid)
+		tmpls, err := s.q.ListTemplatesBySection(ctx, db.ListTemplatesBySectionParams{UserID: uid, Section: db.SectionEssential})
 		if err != nil {
 			writeErr(w, http.StatusInternalServerError, "could not open month")
 			return
@@ -114,7 +114,9 @@ func (s *Server) handleOpenMonth(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]TransactionDTO, 0, len(txns))
 	for _, t := range txns {
-		out = append(out, txnToDTO(t))
+		dto := txnToDTO(t.Transaction)
+		dto.SubscriptionID = t.SubscriptionID
+		out = append(out, dto)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"month":        month,

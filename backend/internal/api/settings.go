@@ -22,18 +22,13 @@ var creditThresholdMax, _ = new(big.Rat).SetString("999999999999.99")
 var plainDecimalRe = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 
 func (s *Server) loadTemplates(r *http.Request) (TemplatesDTO, error) {
-	rows, err := s.q.ListTemplates(r.Context(), userID(r))
+	rows, err := s.q.ListTemplatesBySection(r.Context(), db.ListTemplatesBySectionParams{UserID: userID(r), Section: db.SectionEssential})
 	if err != nil {
 		return TemplatesDTO{}, err
 	}
 	tpl := TemplatesDTO{Essential: []string{}, Flexible: []string{}}
 	for _, t := range rows {
-		switch t.Section {
-		case db.SectionEssential:
-			tpl.Essential = append(tpl.Essential, t.Label)
-		case db.SectionFlexible:
-			tpl.Flexible = append(tpl.Flexible, t.Label)
-		}
+		tpl.Essential = append(tpl.Essential, t.Label)
 	}
 	return tpl, nil
 }

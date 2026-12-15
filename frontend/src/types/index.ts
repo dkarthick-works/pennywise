@@ -10,6 +10,7 @@ export interface Transaction {
   amount: number;
   date: string;      // YYYY-MM-DD
   kind: TxnKind;
+  subscription_id?: string; // monthly rows posted by a subscription
   settles?: string[]; // settlement rows: linked credit ids
   settled?: boolean;  // credit rows: cleared by a settlement
 }

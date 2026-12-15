@@ -33,7 +33,7 @@ func (s *Server) handleListTransactions(w http.ResponseWriter, r *http.Request) 
 	ctx := r.Context()
 
 	var (
-		txns    []db.Transaction
+		out     []TransactionDTO
 		links   []db.SettlementLink
 		settled []uuid.UUID
 		err     error
@@ -44,7 +44,13 @@ func (s *Server) handleListTransactions(w http.ResponseWriter, r *http.Request) 
 			writeErr(w, http.StatusBadRequest, "month must be YYYY-MM")
 			return
 		}
-		txns, err = s.q.ListTransactionsByMonth(ctx, db.ListTransactionsByMonthParams{UserID: uid, Month: month})
+		var rows []db.ListTransactionsByMonthRow
+		rows, err = s.q.ListTransactionsByMonth(ctx, db.ListTransactionsByMonthParams{UserID: uid, Month: month})
+		out = make([]TransactionDTO, len(rows))
+		for i, row := range rows {
+			out[i] = txnToDTO(row.Transaction)
+			out[i].SubscriptionID = row.SubscriptionID
+		}
 		if err == nil {
 			links, err = s.q.ListSettlementLinksByMonth(ctx, db.ListSettlementLinksByMonthParams{UserID: uid, Month: month})
 		}
@@ -56,7 +62,13 @@ func (s *Server) handleListTransactions(w http.ResponseWriter, r *http.Request) 
 			writeErr(w, http.StatusBadRequest, "year must be YYYY")
 			return
 		}
-		txns, err = s.q.ListTransactionsByYear(ctx, db.ListTransactionsByYearParams{UserID: uid, Year: year})
+		var rows []db.ListTransactionsByYearRow
+		rows, err = s.q.ListTransactionsByYear(ctx, db.ListTransactionsByYearParams{UserID: uid, Year: year})
+		out = make([]TransactionDTO, len(rows))
+		for i, row := range rows {
+			out[i] = txnToDTO(row.Transaction)
+			out[i].SubscriptionID = row.SubscriptionID
+		}
 		if err == nil {
 			links, err = s.q.ListSettlementLinksByYear(ctx, db.ListSettlementLinksByYearParams{UserID: uid, Year: year})
 		}
@@ -74,29 +86,27 @@ func (s *Server) handleListTransactions(w http.ResponseWriter, r *http.Request) 
 	}
 
 	// settlement_id -> [credit ids]
-	bySettlement := map[uuid.UUID][]string{}
+	bySettlement := map[string][]string{}
 	for _, l := range links {
-		bySettlement[l.SettlementID] = append(bySettlement[l.SettlementID], l.CreditID.String())
+		id := l.SettlementID.String()
+		bySettlement[id] = append(bySettlement[id], l.CreditID.String())
 	}
-	settledSet := map[uuid.UUID]bool{}
+	settledSet := map[string]bool{}
 	for _, id := range settled {
-		settledSet[id] = true
+		settledSet[id.String()] = true
 	}
 
-	out := make([]TransactionDTO, 0, len(txns))
-	for _, t := range txns {
-		dto := txnToDTO(t)
-		switch t.Kind {
-		case db.TxnKindSettlement:
-			if ids := bySettlement[t.ID]; ids != nil {
-				dto.Settles = ids
-			} else {
+	for i := range out {
+		dto := &out[i]
+		switch dto.Kind {
+		case string(db.TxnKindSettlement):
+			dto.Settles = bySettlement[dto.ID]
+			if dto.Settles == nil {
 				dto.Settles = []string{}
 			}
-		case db.TxnKindCredit:
-			dto.Settled = settledSet[t.ID]
+		case string(db.TxnKindCredit):
+			dto.Settled = settledSet[dto.ID]
 		}
-		out = append(out, dto)
 	}
 	writeJSON(w, http.StatusOK, out)
 }

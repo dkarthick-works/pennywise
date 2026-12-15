@@ -84,7 +84,7 @@ export const updateCreditSpendingThreshold = (value: number | null) =>
 export const getTemplates = () =>
   client.get<Templates>("/api/templates").then((r) => r.data);
 
-export const putTemplates = (section: "essential" | "flexible", labels: string[]) =>
+export const putTemplates = (section: "essential", labels: string[]) =>
   client.put<Templates>(`/api/templates/${section}`, { labels }).then((r) => r.data);
 
 // ─── Transactions ─────────────────────────────────────────────────────────

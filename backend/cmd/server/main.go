@@ -63,6 +63,11 @@ func main() {
 	}
 
 	backgroundCtx, stopBackground := context.WithCancel(ctx)
+	subscriptionsDone := make(chan struct{})
+	go func() {
+		defer close(subscriptionsDone)
+		srv.RunSubscriptions(backgroundCtx)
+	}()
 	retentionDone := make(chan struct{})
 	go func() {
 		defer close(retentionDone)
@@ -89,7 +94,7 @@ func main() {
 		log.Print("SMS AI worker disabled; queued raw SMS expires after seven days")
 		close(smsDone)
 	}
-	defer func() { stopBackground(); <-smsDone; <-retentionDone }()
+	defer stopBackground()
 
 	httpServer := &http.Server{
 		Addr:              ":" + cfg.Port,
@@ -113,8 +118,14 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = httpServer.Shutdown(shutdownCtx)
-	// Send the last buffered batch of traces/metrics before exiting.
-	if err := shutdownTelemetry(shutdownCtx); err != nil {
+	// Workers emit their final outcomes on cancellation. Drain them before
+	// flushing the exporters, with a fresh deadline for the last batch.
+	<-subscriptionsDone
+	<-smsDone
+	<-retentionDone
+	flushCtx, cancelFlush := context.WithTimeout(ctx, 10*time.Second)
+	defer cancelFlush()
+	if err := shutdownTelemetry(flushCtx); err != nil {
 		log.Printf("telemetry shutdown: %v", err)
 	}
 }

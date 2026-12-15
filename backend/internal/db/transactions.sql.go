@@ -361,8 +361,10 @@ func (q *Queries) ListTransactionsByDateRange(ctx context.Context, arg ListTrans
 }
 
 const listTransactionsByMonth = `-- name: ListTransactionsByMonth :many
-SELECT id, user_id, section, category, amount, txn_date, kind, created_at, updated_at, normalized_name FROM transactions
-WHERE user_id = $1 AND to_char(txn_date, 'YYYY-MM') = $2::text
+SELECT t.id, t.user_id, t.section, t.category, t.amount, t.txn_date, t.kind, t.created_at, t.updated_at, t.normalized_name, COALESCE(p.subscription_id::text, '')::text AS subscription_id
+FROM transactions t
+LEFT JOIN subscription_postings p ON p.transaction_id = t.id
+WHERE t.user_id = $1 AND to_char(txn_date, 'YYYY-MM') = $2::text
 ORDER BY txn_date, created_at
 `
 
@@ -371,26 +373,32 @@ type ListTransactionsByMonthParams struct {
 	Month  string    `json:"month"`
 }
 
-func (q *Queries) ListTransactionsByMonth(ctx context.Context, arg ListTransactionsByMonthParams) ([]Transaction, error) {
+type ListTransactionsByMonthRow struct {
+	Transaction    Transaction `json:"transaction"`
+	SubscriptionID string      `json:"subscription_id"`
+}
+
+func (q *Queries) ListTransactionsByMonth(ctx context.Context, arg ListTransactionsByMonthParams) ([]ListTransactionsByMonthRow, error) {
 	rows, err := q.db.Query(ctx, listTransactionsByMonth, arg.UserID, arg.Month)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Transaction
+	var items []ListTransactionsByMonthRow
 	for rows.Next() {
-		var i Transaction
+		var i ListTransactionsByMonthRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.UserID,
-			&i.Section,
-			&i.Category,
-			&i.Amount,
-			&i.TxnDate,
-			&i.Kind,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.NormalizedName,
+			&i.Transaction.ID,
+			&i.Transaction.UserID,
+			&i.Transaction.Section,
+			&i.Transaction.Category,
+			&i.Transaction.Amount,
+			&i.Transaction.TxnDate,
+			&i.Transaction.Kind,
+			&i.Transaction.CreatedAt,
+			&i.Transaction.UpdatedAt,
+			&i.Transaction.NormalizedName,
+			&i.SubscriptionID,
 		); err != nil {
 			return nil, err
 		}
@@ -403,8 +411,10 @@ func (q *Queries) ListTransactionsByMonth(ctx context.Context, arg ListTransacti
 }
 
 const listTransactionsByMonthRecent = `-- name: ListTransactionsByMonthRecent :many
-SELECT id, user_id, section, category, amount, txn_date, kind, created_at, updated_at, normalized_name FROM transactions
-WHERE user_id = $1 AND to_char(txn_date, 'YYYY-MM') = $2::text
+SELECT t.id, t.user_id, t.section, t.category, t.amount, t.txn_date, t.kind, t.created_at, t.updated_at, t.normalized_name, COALESCE(p.subscription_id::text, '')::text AS subscription_id
+FROM transactions t
+LEFT JOIN subscription_postings p ON p.transaction_id = t.id
+WHERE t.user_id = $1 AND to_char(txn_date, 'YYYY-MM') = $2::text
 ORDER BY updated_at DESC, txn_date DESC, id DESC
 `
 
@@ -413,27 +423,33 @@ type ListTransactionsByMonthRecentParams struct {
 	Month  string    `json:"month"`
 }
 
+type ListTransactionsByMonthRecentRow struct {
+	Transaction    Transaction `json:"transaction"`
+	SubscriptionID string      `json:"subscription_id"`
+}
+
 // Record open-month UI: newest activity first. Public month list stays chronological.
-func (q *Queries) ListTransactionsByMonthRecent(ctx context.Context, arg ListTransactionsByMonthRecentParams) ([]Transaction, error) {
+func (q *Queries) ListTransactionsByMonthRecent(ctx context.Context, arg ListTransactionsByMonthRecentParams) ([]ListTransactionsByMonthRecentRow, error) {
 	rows, err := q.db.Query(ctx, listTransactionsByMonthRecent, arg.UserID, arg.Month)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Transaction
+	var items []ListTransactionsByMonthRecentRow
 	for rows.Next() {
-		var i Transaction
+		var i ListTransactionsByMonthRecentRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.UserID,
-			&i.Section,
-			&i.Category,
-			&i.Amount,
-			&i.TxnDate,
-			&i.Kind,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.NormalizedName,
+			&i.Transaction.ID,
+			&i.Transaction.UserID,
+			&i.Transaction.Section,
+			&i.Transaction.Category,
+			&i.Transaction.Amount,
+			&i.Transaction.TxnDate,
+			&i.Transaction.Kind,
+			&i.Transaction.CreatedAt,
+			&i.Transaction.UpdatedAt,
+			&i.Transaction.NormalizedName,
+			&i.SubscriptionID,
 		); err != nil {
 			return nil, err
 		}
@@ -491,8 +507,10 @@ func (q *Queries) ListTransactionsByMonthSection(ctx context.Context, arg ListTr
 }
 
 const listTransactionsByYear = `-- name: ListTransactionsByYear :many
-SELECT id, user_id, section, category, amount, txn_date, kind, created_at, updated_at, normalized_name FROM transactions
-WHERE user_id = $1 AND to_char(txn_date, 'YYYY') = $2::text
+SELECT t.id, t.user_id, t.section, t.category, t.amount, t.txn_date, t.kind, t.created_at, t.updated_at, t.normalized_name, COALESCE(p.subscription_id::text, '')::text AS subscription_id
+FROM transactions t
+LEFT JOIN subscription_postings p ON p.transaction_id = t.id
+WHERE t.user_id = $1 AND to_char(txn_date, 'YYYY') = $2::text
 ORDER BY txn_date, created_at
 `
 
@@ -501,26 +519,32 @@ type ListTransactionsByYearParams struct {
 	Year   string    `json:"year"`
 }
 
-func (q *Queries) ListTransactionsByYear(ctx context.Context, arg ListTransactionsByYearParams) ([]Transaction, error) {
+type ListTransactionsByYearRow struct {
+	Transaction    Transaction `json:"transaction"`
+	SubscriptionID string      `json:"subscription_id"`
+}
+
+func (q *Queries) ListTransactionsByYear(ctx context.Context, arg ListTransactionsByYearParams) ([]ListTransactionsByYearRow, error) {
 	rows, err := q.db.Query(ctx, listTransactionsByYear, arg.UserID, arg.Year)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Transaction
+	var items []ListTransactionsByYearRow
 	for rows.Next() {
-		var i Transaction
+		var i ListTransactionsByYearRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.UserID,
-			&i.Section,
-			&i.Category,
-			&i.Amount,
-			&i.TxnDate,
-			&i.Kind,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.NormalizedName,
+			&i.Transaction.ID,
+			&i.Transaction.UserID,
+			&i.Transaction.Section,
+			&i.Transaction.Category,
+			&i.Transaction.Amount,
+			&i.Transaction.TxnDate,
+			&i.Transaction.Kind,
+			&i.Transaction.CreatedAt,
+			&i.Transaction.UpdatedAt,
+			&i.Transaction.NormalizedName,
+			&i.SubscriptionID,
 		); err != nil {
 			return nil, err
 		}

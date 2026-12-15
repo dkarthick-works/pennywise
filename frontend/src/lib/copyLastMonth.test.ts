@@ -44,6 +44,17 @@ describe("buildCopyLastMonthPlan — eligibility", () => {
     expect(p.inserts[0].category).toBe("Rent");
   });
 
+  it("leaves scheduled charges to the subscription manager", () => {
+    const p = plan({
+      section: "flexible",
+      sourceTxns: [
+        { ...txn({ section: "flexible", category: "Music" }), subscription_id: "music" },
+        txn({ section: "flexible", category: "Manual" }),
+      ],
+    });
+    expect(p.inserts.map(row => row.category)).toEqual(["Manual"]);
+  });
+
   it("skips settlements", () => {
     const p = plan({
       section: "flexible",

@@ -32,18 +32,11 @@ func date(s string) pgtype.Date {
 	return pgtype.Date{Time: t, Valid: true}
 }
 
-// SeedTemplates inserts the default essential + flexible template rows.
+// SeedTemplates inserts the default essential template rows.
 func SeedTemplates(ctx context.Context, q *db.Queries, userID uuid.UUID) error {
 	for i, label := range DefaultEssentialTemplate {
 		if _, err := q.InsertTemplate(ctx, db.InsertTemplateParams{
 			UserID: userID, Section: db.SectionEssential, Label: label, Position: int32(i),
-		}); err != nil {
-			return err
-		}
-	}
-	for i, label := range DefaultFlexibleTemplate {
-		if _, err := q.InsertTemplate(ctx, db.InsertTemplateParams{
-			UserID: userID, Section: db.SectionFlexible, Label: label, Position: int32(i),
 		}); err != nil {
 			return err
 		}

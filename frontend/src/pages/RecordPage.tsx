@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, Fragment } from "react";
 import type { ComponentType } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   openMonth, getSettings,
@@ -471,11 +471,11 @@ function EssentialTile({ rows, section, month, settledSet, templates, onCopyPend
 
 // ─── Flexible tile ────────────────────────────────────────────────────────
 
-function FlexibleTile({ rows, section, month, settledSet, templates, onCopyPendingChange }: {
-  rows: Transaction[]; section: Section; month: string; settledSet: Set<string>; templates: string[];
+function FlexibleTile({ rows, section, month, settledSet, onCopyPendingChange }: {
+  rows: Transaction[]; section: Section; month: string; settledSet: Set<string>;
   onCopyPendingChange: (pending: boolean) => void;
 }) {
-  const qc = useQueryClient();
+  const navigate = useNavigate();
   const { upd, del, add } = useRowMutations(month, section);
   const [drafting, setDrafting] = useState(false);
   const [statusFilter, setStatusFilter] = useState<Set<StatusDisplay>>(new Set());
@@ -485,19 +485,6 @@ function FlexibleTile({ rows, section, month, settledSet, templates, onCopyPendi
     () => ordered.filter((r) => matchesStatusFilter(r, statusFilter, settledSet)),
     [ordered, statusFilter, settledSet]
   );
-
-  const existingCats = new Set(rows.map((r) => r.category));
-  const missing = templates.filter((label) => !existingCats.has(label));
-
-  const loadMut = useMutation({
-    mutationFn: () =>
-      Promise.all(
-        missing.map((label) =>
-          createTxn({ section, category: label, amount: 0, date: `${month}-01`, kind: "cash" })
-        )
-      ),
-    onSuccess: () => invalidateMonthCaches(qc, month),
-  });
 
   return (
     <div className="card" style={{ overflow: "visible" }}>
@@ -519,7 +506,10 @@ function FlexibleTile({ rows, section, month, settledSet, templates, onCopyPendi
                     ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--ink-2)", fontSize: 13.5, padding: "6px 8px", fontStyle: "italic" }}>
                         <IconArrowR size={13} style={{ color: "var(--c-flexible)", flex: "none" }} />{r.category}
                       </span>
-                    : <RowCategoryInput value={r.category} placeholder="e.g. Netflix" onChange={(v) => upd.mutate({ id: r.id, patch: { category: v } })} />
+                    : <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                        <RowCategoryInput value={r.category} placeholder="e.g. Netflix" onChange={(v) => upd.mutate({ id: r.id, patch: { category: v } })} />
+                        {r.subscription_id && <span className="chip chip-cc" title="Editing this expense won’t change the schedule">Scheduled</span>}
+                      </div>
                   }
                 </td>
                 <td><AmountInput value={r.amount} onChange={(v) => upd.mutate({ id: r.id, patch: { amount: v ?? 0 } })} /></td>
@@ -532,7 +522,7 @@ function FlexibleTile({ rows, section, month, settledSet, templates, onCopyPendi
               <tr>
                 <td colSpan={5} className="muted" style={{ textAlign: "center", padding: "26px 0", fontSize: 13.5 }}>
                   {rows.length === 0
-                    ? "No rows yet — add one or load from templates."
+                    ? "Scheduled subscriptions appear here on their due dates."
                     : "No rows match the status filter."}
                 </td>
               </tr>
@@ -542,23 +532,11 @@ function FlexibleTile({ rows, section, month, settledSet, templates, onCopyPendi
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "10px 12px", borderTop: "1px solid var(--border-2)" }}>
         <button className="btn btn-soft" onClick={() => setDrafting(true)} disabled={drafting}>
-          <IconPlus size={15} /> Add subscription
+          <IconPlus size={15} /> Add one-off expense
         </button>
-        {templates.length > 0 && (
-          <button
-            className="btn btn-soft"
-            onClick={() => loadMut.mutate()}
-            disabled={missing.length === 0 || loadMut.isPending}
-            title={missing.length === 0 ? "All template rows are already present" : `Add ${missing.length} template row${missing.length > 1 ? "s" : ""}`}
-          >
-            <IconDownload size={15} />
-            {loadMut.isPending
-              ? "Loading…"
-              : missing.length === 0
-                ? "Templates up to date"
-                : `Load from templates (${missing.length})`}
-          </button>
-        )}
+        <button className="btn btn-soft" onClick={() => navigate("/subscriptions")}>
+          <IconCreditCard size={15} /> Manage subscriptions
+        </button>
         <CopyLastMonthButton
           section={section}
           month={month}
@@ -957,7 +935,8 @@ const META: Record<Section, TileMeta> = {
 
 export function RecordPage({ month, setMonth }: { month: string; setMonth: (m: string) => void }) {
   const navigate = useNavigate();
-  const [tile, setTile] = useState<Section | null>(null);
+  const { state } = useLocation();
+  const [tile, setTile] = useState<Section | null>(state?.section === "flexible" ? "flexible" : null);
   // Lifted from the tiles: while a "Copy last month" op is loading, confirming
   // or writing, month navigation is locked to avoid racing the open-month query.
   const [copyPending, setCopyPending] = useState(false);
@@ -1137,7 +1116,7 @@ export function RecordPage({ month, setMonth }: { month: string; setMonth: (m: s
             <EssentialTile rows={rowsOf("essential")} section="essential" month={month} settledSet={settledSet} templates={settings?.templates.essential ?? []} onCopyPendingChange={setCopyPending} />
           )}
           {tile === "flexible" && (
-            <FlexibleTile rows={rowsOf("flexible")} section="flexible" month={month} settledSet={settledSet} templates={settings?.templates.flexible ?? []} onCopyPendingChange={setCopyPending} />
+            <FlexibleTile rows={rowsOf("flexible")} section="flexible" month={month} settledSet={settledSet} onCopyPendingChange={setCopyPending} />
           )}
           {tile === "daily" && (
             <DailyTile rows={rowsOf("daily")} section="daily" month={month} settledSet={settledSet} />

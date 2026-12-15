@@ -12,6 +12,7 @@ import (
 )
 
 type Querier interface {
+	AdvanceSubscription(ctx context.Context, arg AdvanceSubscriptionParams) error
 	ArchiveReserve(ctx context.Context, arg ArchiveReserveParams) (int64, error)
 	CategoryTextExistsForUser(ctx context.Context, arg CategoryTextExistsForUserParams) (bool, error)
 	ChitTransferChitPreflight(ctx context.Context, arg ChitTransferChitPreflightParams) (ChitTransferChitPreflightRow, error)
@@ -21,6 +22,7 @@ type Querier interface {
 	CountInstallmentsForChit(ctx context.Context, chitID uuid.UUID) (int64, error)
 	CreateEvent(ctx context.Context, arg CreateEventParams) (Event, error)
 	CreateReserve(ctx context.Context, arg CreateReserveParams) (Reserve, error)
+	CreateSubscription(ctx context.Context, arg CreateSubscriptionParams) (Subscription, error)
 	// Distinct non-settlement daily categories for ghost autocomplete.
 	DailyCategorySuggestions(ctx context.Context, userID uuid.UUID) ([]string, error)
 	DeleteAnyReserveOperation(ctx context.Context, arg DeleteAnyReserveOperationParams) (int64, error)
@@ -43,6 +45,8 @@ type Querier interface {
 	EnsureGeneralReserve(ctx context.Context, userID uuid.UUID) error
 	// Create the default settings row for a user if it does not exist yet.
 	EnsureSettings(ctx context.Context, userID uuid.UUID) (UserSetting, error)
+	// Prefer a matching charge already recorded by hand, then an old blank template.
+	FindSubscriptionExpense(ctx context.Context, arg FindSubscriptionExpenseParams) (Transaction, error)
 	GetAdminSummary(ctx context.Context) (GetAdminSummaryRow, error)
 	GetCategoryGroup(ctx context.Context, arg GetCategoryGroupParams) (CategoryGroup, error)
 	// The left join preserves an owned group even when no transactions match.
@@ -62,6 +66,7 @@ type Querier interface {
 	GetTransaction(ctx context.Context, arg GetTransactionParams) (Transaction, error)
 	GetUser(ctx context.Context, id uuid.UUID) (User, error)
 	GetUserIsAdmin(ctx context.Context, id uuid.UUID) (bool, error)
+	HasSubscriptionPosting(ctx context.Context, arg HasSubscriptionPostingParams) (bool, error)
 	// Distinct income source categories for ghost autocomplete.
 	IncomeCategorySuggestions(ctx context.Context, userID uuid.UUID) ([]string, error)
 	InsertCategoryGroup(ctx context.Context, arg InsertCategoryGroupParams) (CategoryGroup, error)
@@ -77,6 +82,9 @@ type Querier interface {
 	InsertReserveOperation(ctx context.Context, arg InsertReserveOperationParams) (ReserveOperation, error)
 	InsertReserveOperationTransaction(ctx context.Context, arg InsertReserveOperationTransactionParams) error
 	InsertSettlementLink(ctx context.Context, arg InsertSettlementLinkParams) error
+	// If a stopped schedule owns this charge, still remember the billed month
+	// on the replacement so that subsequent frequency edits cannot post it again.
+	InsertSubscriptionPosting(ctx context.Context, arg InsertSubscriptionPostingParams) error
 	InsertTemplate(ctx context.Context, arg InsertTemplateParams) (Template, error)
 	InsertTransaction(ctx context.Context, arg InsertTransactionParams) (Transaction, error)
 	LentTransferPreflight(ctx context.Context, userID uuid.UUID) (LentTransferPreflightRow, error)
@@ -94,6 +102,7 @@ type Querier interface {
 	// drill-down. Mirrors SumCreditUsage's filter so totals reconcile.
 	ListCreditTransactionsByDateRange(ctx context.Context, arg ListCreditTransactionsByDateRangeParams) ([]Transaction, error)
 	ListDepositOperationHistory(ctx context.Context, arg ListDepositOperationHistoryParams) ([]ListDepositOperationHistoryRow, error)
+	ListDueSubscriptions(ctx context.Context, nextDue pgtype.Date) ([]ListDueSubscriptionsRow, error)
 	ListEventItems(ctx context.Context, arg ListEventItemsParams) ([]EventItem, error)
 	ListEvents(ctx context.Context, arg ListEventsParams) ([]ListEventsRow, error)
 	ListGroupTransactionsForHistory(ctx context.Context, arg ListGroupTransactionsForHistoryParams) ([]ListGroupTransactionsForHistoryRow, error)
@@ -115,19 +124,21 @@ type Querier interface {
 	// All (settlement_id, credit_id) pairs where the SETTLEMENT falls in the month.
 	ListSettlementLinksByMonth(ctx context.Context, arg ListSettlementLinksByMonthParams) ([]SettlementLink, error)
 	ListSettlementLinksByYear(ctx context.Context, arg ListSettlementLinksByYearParams) ([]SettlementLink, error)
+	ListSubscriptions(ctx context.Context, arg ListSubscriptionsParams) ([]ListSubscriptionsRow, error)
 	ListTemplates(ctx context.Context, userID uuid.UUID) ([]Template, error)
 	ListTemplatesBySection(ctx context.Context, arg ListTemplatesBySectionParams) ([]Template, error)
 	ListTransactionCategoryTexts(ctx context.Context, arg ListTransactionCategoryTextsParams) ([]string, error)
 	ListTransactionsByDateRange(ctx context.Context, arg ListTransactionsByDateRangeParams) ([]Transaction, error)
-	ListTransactionsByMonth(ctx context.Context, arg ListTransactionsByMonthParams) ([]Transaction, error)
+	ListTransactionsByMonth(ctx context.Context, arg ListTransactionsByMonthParams) ([]ListTransactionsByMonthRow, error)
 	// Record open-month UI: newest activity first. Public month list stays chronological.
-	ListTransactionsByMonthRecent(ctx context.Context, arg ListTransactionsByMonthRecentParams) ([]Transaction, error)
+	ListTransactionsByMonthRecent(ctx context.Context, arg ListTransactionsByMonthRecentParams) ([]ListTransactionsByMonthRecentRow, error)
 	ListTransactionsByMonthSection(ctx context.Context, arg ListTransactionsByMonthSectionParams) ([]Transaction, error)
-	ListTransactionsByYear(ctx context.Context, arg ListTransactionsByYearParams) ([]Transaction, error)
+	ListTransactionsByYear(ctx context.Context, arg ListTransactionsByYearParams) ([]ListTransactionsByYearRow, error)
 	ListUnmappedCategoryTexts(ctx context.Context, userID uuid.UUID) ([]string, error)
 	LockAffectedReserves(ctx context.Context, arg LockAffectedReservesParams) ([]Reserve, error)
 	LockChitForUser(ctx context.Context, arg LockChitForUserParams) (Chit, error)
 	LockEvent(ctx context.Context, arg LockEventParams) (Event, error)
+	LockSubscription(ctx context.Context, arg LockSubscriptionParams) (Subscription, error)
 	LockUserForReserveCount(ctx context.Context, userID uuid.UUID) (uuid.UUID, error)
 	MarkEventConverted(ctx context.Context, arg MarkEventConvertedParams) (Event, error)
 	MarkMonthSeeded(ctx context.Context, arg MarkMonthSeededParams) (MonthState, error)
@@ -145,6 +156,7 @@ type Querier interface {
 	// Credit ids (in this month) that some settlement references — for "Settled" chips.
 	SettledCreditIdsByMonth(ctx context.Context, arg SettledCreditIdsByMonthParams) ([]uuid.UUID, error)
 	SoftDeleteEvent(ctx context.Context, arg SoftDeleteEventParams) error
+	StopSubscription(ctx context.Context, arg StopSubscriptionParams) error
 	// Total + count of expense credit transactions in a half-open [from, to) date
 	// window. Settlement state is irrelevant: settled and unsettled credits both
 	// count as incurred credit spend.
@@ -172,6 +184,7 @@ type Querier interface {
 	UpdateRepayment(ctx context.Context, arg UpdateRepaymentParams) (LentRepayment, error)
 	UpdateReserveEntry(ctx context.Context, arg UpdateReserveEntryParams) (ReserveEntry, error)
 	UpdateReserveOperation(ctx context.Context, arg UpdateReserveOperationParams) (ReserveOperation, error)
+	UpdateSubscription(ctx context.Context, arg UpdateSubscriptionParams) (Subscription, error)
 	UpdateTransaction(ctx context.Context, arg UpdateTransactionParams) (Transaction, error)
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
 	UpsertMonthClosed(ctx context.Context, arg UpsertMonthClosedParams) (MonthState, error)
