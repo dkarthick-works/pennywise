@@ -5,13 +5,20 @@ import {
   billingCycles, listSubscriptions, saveSubscription, stopSubscription,
   type Frequency, type Subscription, type SubscriptionInput,
 } from "../api/subscriptions";
-import { IconArrowR, IconCalendar, IconPlus } from "../components/ui/Icons";
+import { SubscriptionCalendar } from "./SubscriptionCalendar";
+import { IconArrowR, IconCalendar, IconMenu, IconPlus } from "../components/ui/Icons";
 import { monthKey, prettyDate, shiftDateToMonth, shiftMonth } from "../lib/dates";
 import { money2 } from "../lib/money";
 import { invalidateAllTransactionCaches } from "../lib/monthCaches";
 import "./subscriptions.css";
 
 const scheduleKey = ["subscriptions"] as const;
+const viewKey = "pennywise.subscriptionView";
+
+function prefersCalendar() {
+  try { return localStorage.getItem(viewKey) === "calendar"; }
+  catch { return false; }
+}
 const methods = { cash: "Cash", credit: "Credit card" };
 
 function renewalLabel(date: string, today: string) {
@@ -190,6 +197,16 @@ function ScheduleRow({ sub, today, setNotice }: { sub: Subscription; today: stri
 export function SubscriptionsPage({ setMonth }: { setMonth: (month: string) => void }) {
   const navigate = useNavigate();
   const [notice, setNotice] = useState("");
+  const [calendar, setCalendar] = useState(prefersCalendar);
+  const [calendarMonth, setCalendarMonth] = useState("");
+  const [adding, setAdding] = useState(false);
+
+  function changeView(showCalendar: boolean) {
+    setCalendar(showCalendar);
+    try { localStorage.setItem(viewKey, showCalendar ? "calendar" : "list"); }
+    catch { /* The switch still works if storage is blocked. */ }
+  }
+
   const { data, isError, refetch } = useQuery({
     queryKey: scheduleKey,
     queryFn: ({ signal }) => listSubscriptions(signal),
@@ -208,7 +225,7 @@ export function SubscriptionsPage({ setMonth }: { setMonth: (month: string) => v
           <p className="page-sub">Expenses are recorded on the due date (IST). Pennywise doesn’t make payments.</p>
         </div>
         {data && <button className="btn btn-ghost" onClick={() => {
-          setMonth(monthKey(data.today));
+          setMonth(calendar && calendarMonth ? calendarMonth : monthKey(data.today));
           navigate("/record", { state: { section: "flexible" } });
         }}>View transactions <IconArrowR size={16} /></button>}
       </div>
@@ -218,10 +235,21 @@ export function SubscriptionsPage({ setMonth }: { setMonth: (month: string) => v
         <datalist id="subscription-names">
           {data.suggestions.filter(name => !activeNames.has(name.toLowerCase())).map((name, i) => <option key={i} value={name} />)}
         </datalist>
-        <div className="card">
+        <div className="subscription-view">
+          <div className="seg" role="group" aria-label="Schedule view">
+            <button aria-pressed={!calendar} className={calendar ? "" : "on"} onClick={() => changeView(false)}><IconMenu size={16} /> List</button>
+            <button aria-pressed={calendar} className={calendar ? "on" : ""} onClick={() => changeView(true)}><IconCalendar size={16} /> Calendar</button>
+          </div>
+          {calendar && <button className={`btn ${adding ? "btn-ghost" : "btn-primary"}`} aria-expanded={adding}
+            onClick={() => setAdding(!adding)}>{adding ? "Hide form" : <><IconPlus size={16} /> Add subscription</>}</button>}
+        </div>
+        <div className="card" hidden={calendar && !adding}>
           <SubscriptionForm today={data.today} notice={notice} setNotice={setNotice} />
         </div>
-        {subs.length > 0 && <section aria-label="Subscription schedule">
+        {calendar ? <SubscriptionCalendar today={data.today} subs={subs}
+          month={calendarMonth || monthKey(data.today)} setMonth={setCalendarMonth}
+          renderEditor={(sub, close) => <SubscriptionForm subscription={sub} today={data.today} setNotice={setNotice} onClose={close} />}
+        /> : subs.length > 0 && <section aria-label="Subscription schedule">
           <div className="subscription-summary">
             <h2>Upcoming <span>({subs.length})</span></h2>
             <span>{mixedCycles && "Monthly average: "}<strong className="num">{money2(monthlyAverage(subs))}</strong>{!mixedCycles && " / month"}</span>

@@ -241,6 +241,13 @@ the last day without changing the original billing day. Edits and stopping
 affect future entries only.
 Past subscription template names remain available as name suggestions.
 
+Switch between **List** and **Calendar**. The browser remembers the view, not
+the bills. Select a marked date for its renewals and **Edit schedule** for
+future changes. Check marks use linked ledger entries (including stopped plans);
+dots show scheduled bills projected from the next renewal. The calendar totals
+full bills for that month, not monthly averages. **Remaining** excludes recorded
+entries; it does not indicate payment status. Browsing months is read-only.
+
 ### Adding Essential / Flexible rows
 
 **Add row** (Essential) and **Add one-off expense** (Flexible) open a local

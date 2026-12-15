@@ -1,0 +1,70 @@
+.subscription-view, .renewal-toolbar, .renewal-navigation, .renewal-totals, .renewal-heading, .renewal-key, .renewal-detail {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.subscription-view { margin-bottom: 16px; }
+.subscription-view .seg button, .renewals .msel .lbl, .renewal-key span, .renewal-marks {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.subscription-view .seg button { min-height: 34px; }
+.renewals { container-type: inline-size; }
+.renewal-toolbar { margin: 0 0 12px; }
+.subscriptions .card:not([hidden]) + .renewals { margin-top: 20px; }
+.renewals .subscription-list { scroll-margin-bottom: 16px; }
+.renewal-navigation { gap: 8px; }
+.renewals .msel .lbl { position: relative; min-width: 148px; font-size: 15px; padding: 8px 3px; }
+.renewals .msel button.arw { width: 36px; height: 36px; }
+.renewals .msel .lbl:focus-within { outline: 2px solid var(--accent-ink); }
+.renewals .msel select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.renewal-totals { gap: 8px 24px; color: var(--ink-2); font-size: 14px; }
+.renewal-totals strong { margin-left: 4px; font-size: 16px; color: var(--ink); }
+.renewal-week, .renewal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.renewal-week { text-align: center; font-size: 13px; color: var(--ink-2); line-height: 32px; font-weight: 600; }
+.renewal-grid {
+  border: 1px solid var(--border); background: var(--border); gap: 1px;
+  border-radius: var(--r-md); overflow: hidden;
+}
+.renewal-spacer { background: var(--surface-2); }
+.renewal-day {
+  position: relative; min-height: 88px; display: flex; flex-direction: column; align-items: flex-start;
+  padding: 8px 10px; border: none; background: var(--surface); color: var(--ink-2); text-align: left;
+  font-size: 14px; font-variant-numeric: tabular-nums; line-height: 1.4;
+}
+.renewal-day time { display: grid; place-items: center; min-width: 24px; height: 24px; margin: -3px; }
+.renewal-day time[aria-current] { background: var(--accent-strong); color: white; border-radius: 50%; }
+.renewal-day.recorded { color: var(--ink); background: var(--pos-soft); }
+.renewal-day.due { background: var(--accent-soft); color: var(--accent-ink); }
+button.renewal-day { font-weight: 600; }
+button.renewal-day:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+.renewal-day[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent-ink); }
+.subscriptions .renewal-day:focus-visible { outline-offset: -5px; }
+.renewal-marks { position: absolute; right: 9px; top: 10px; gap: 3px; height: 14px; font-size: 12px; }
+.renewal-marks .nav-ic, .renewal-key .nav-ic { color: var(--ink); }
+.renewal-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-strong); }
+.renewal-label, .renewal-day strong { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.renewal-label { margin-top: auto; font-size: 13px; color: var(--ink); }
+.renewal-key { justify-content: flex-end; gap: 18px; margin-top: 9px; color: var(--ink-2); font-size: 13px; }
+.renewal-heading { margin: 16px 2px 10px; }
+.renewal-heading h3 { font-size: 17px; margin: 0; }
+.renewal-detail { padding: 14px var(--pad-x); }
+.renewal-detail .subscription-name { flex: 1 1 120px; }
+.renewal-empty { margin: 20px 0; color: var(--ink-2); text-align: center; }
+@container (max-width: 720px) {
+  .renewal-navigation, .renewal-totals { width: 100%; gap: 8px; }
+  .renewal-day { padding-inline: 6px; font-size: 13px; }
+  .renewal-marks { right: 5px; }
+}
+@container (max-width: 595px) {
+  .renewal-day { min-height: 54px; align-items: center; justify-content: center; padding: 4px 0 18px; font-size: 14px; }
+  .renewal-marks { top: auto; right: auto; bottom: 4px; gap: 2px; font-size: 10px; }
+  .renewal-marks .nav-ic { width: 12px; }
+  .renewal-label, .renewal-day strong { display: none; }
+  .renewal-detail { padding: 14px 16px; }
+  .renewal-detail .btn { flex-basis: 100%; }
+  .renewal-totals strong { display: block; margin: 2px 0 0; }
+  .renewal-heading h3 { font-size: 16px; }
+  .renewal-navigation .btn { padding: 10px 8px; }
+}
+@media (max-width: 480px) {
+  .subscription-view { gap: 6px; }
+  .subscription-view .seg button, .subscription-view .btn { padding-inline: 8px; font-size: 13px; }
+}
