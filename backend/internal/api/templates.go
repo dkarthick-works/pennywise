@@ -20,8 +20,8 @@ func (s *Server) handleGetTemplates(w http.ResponseWriter, r *http.Request) {
 // handlePutTemplates replaces the ordered template list for one section.
 func (s *Server) handlePutTemplates(w http.ResponseWriter, r *http.Request) {
 	section := db.Section(chi.URLParam(r, "section"))
-	if section != db.SectionEssential && section != db.SectionFlexible {
-		writeErr(w, http.StatusBadRequest, "section must be essential or flexible")
+	if section != db.SectionEssential {
+		writeErr(w, http.StatusBadRequest, "Only essential templates are supported. Manage subscriptions under Subscriptions.")
 		return
 	}
 	var body struct {

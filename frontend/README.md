@@ -27,6 +27,7 @@ Production builds are embedded into the Go binary (`Dockerfile` multi-stage buil
 | `/transactions/search` | Search | Fuzzy name search across all months; cursor-paginated results |
 | `/dashboard/credits?month=&view=calendar\|billing` | Credit transactions | Drill-down from the Credit Card Usage hero card; month + view carried in the URL |
 | `/dashboard/groups/:groupId` | Category group | Drill-down from a category-group spend card |
+| `/subscriptions` | Subscriptions | Schedule recurring cash or credit card expenses, edit or stop recording, and see upcoming dates |
 | `/reserves?reserve=&year=` | Reserves | Ledger workspace with reserve navigation, selected-reserve actions, and year-filtered activity |
 | `/lents` | Lent | Track money lent to others (open/settled filter, create form) |
 | `/lents/:id` | Lent detail | Edit/delete lent, record and manage repayments |
@@ -229,9 +230,20 @@ a tooltip). Figures are computed from **all** rows loaded for the month, so the
 Status filter changes which rows appear under a header but does not change the
 header totals. The quick-add row stays pinned at the top.
 
+### Subscriptions
+
+Use **Subscriptions** in the sidebar or **Manage subscriptions** in Record.
+Monthly (default) uses a due day and starts this month, including an already-due
+expense. Quarterly, half-yearly and yearly use the next renewal date and repeat
+every 3, 6 or 12 months. Enter the full amount per bill. The monthly average
+is for planning only; each renewal records the full amount. Short months use
+the last day without changing the original billing day. Edits and stopping
+affect future entries only.
+Past subscription template names remain available as name suggestions.
+
 ### Adding Essential / Flexible rows
 
-**Add row** (Essential) and **Add subscription** (Flexible) open a local
+**Add row** (Essential) and **Add one-off expense** (Flexible) open a local
 **draft row** (`DraftRow` in `RecordPage.tsx`). The API rejects an empty
 `category`, so the client does not post a blank line up front.
 
@@ -282,7 +294,7 @@ builds a plan (`src/lib/copyLastMonth.ts`), and asks for confirmation with exact
 insert/fill counts before writing.
 
 **Eligible source rows:** same section; positive amount; non-empty category;
-`settlement` kind skipped. Income copies `cash` only; Essential/Flexible copy
+settlements and scheduled subscriptions skipped. Income copies `cash` only; Essential/Flexible copy
 `cash` or `credit`.
 
 **Fill vs insert:** Essential/Flexible first try to fill existing **zero-value

@@ -3,13 +3,14 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { initials } from "../../lib/txns";
 import {
-  IconDashboard, IconSearch, IconReserves, IconLent, IconChit, IconEvents, IconInsights, IconCategories, IconExport, IconSettings, IconProfile, IconAdmin, IconMenu, IconPlus,
+  IconDashboard, IconSearch, IconCreditCard, IconReserves, IconLent, IconChit, IconEvents, IconInsights, IconCategories, IconExport, IconSettings, IconProfile, IconAdmin, IconMenu, IconPlus,
 } from "../ui/Icons";
 
 const NAV_CTA = { path: "/record", label: "Record Expense", Icon: IconPlus };
 const NAV_MAIN = [
   { path: "/dashboard",  label: "Dashboard",      Icon: IconDashboard },
   { path: "/transactions/search", label: "Search", Icon: IconSearch },
+  { path: "/subscriptions", label: "Subscriptions", Icon: IconCreditCard },
   { path: "/reserves",   label: "Reserves",       Icon: IconReserves },
   { path: "/lents",      label: "Lent",            Icon: IconLent },
   { path: "/chits",      label: "Chit funds",      Icon: IconChit },

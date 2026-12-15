@@ -19,10 +19,10 @@ export interface CopyLastMonthPlan {
 
 // A source row is eligible only if it belongs to the section, has a real
 // category and amount, and a copyable kind. Income is cash-only; essential and
-// flexible allow cash or credit. Settlements are always skipped.
+// flexible allow cash or credit. Skip settlements and scheduled charges.
 function isEligible(t: Transaction, section: Section): boolean {
   if (t.section !== section) return false;
-  if (t.kind === "settlement") return false;
+  if (t.kind === "settlement" || t.subscription_id) return false;
   if (!t.category.trim()) return false;
   if (!(t.amount > 0)) return false;
   if (section === "income") return t.kind === "cash";

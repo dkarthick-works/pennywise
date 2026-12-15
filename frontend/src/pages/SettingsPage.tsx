@@ -346,9 +346,7 @@ export function SettingsPage({ month, setMonth }: { month: string; setMonth: (m:
 
   // local template state until saved
   const [localEss, setLocalEss] = useState<string[] | null>(null);
-  const [localFlex, setLocalFlex] = useState<string[] | null>(null);
   const essTemplates  = localEss  ?? settings?.templates.essential  ?? [];
-  const flexTemplates = localFlex ?? settings?.templates.flexible   ?? [];
 
   const prefMut = useMutation({
     mutationFn: (b: { currency: string; theme: string }) =>
@@ -357,10 +355,6 @@ export function SettingsPage({ month, setMonth }: { month: string; setMonth: (m:
   });
   const essTplMut = useMutation({
     mutationFn: (labels: string[]) => putTemplates("essential", labels),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["settings"] }),
-  });
-  const flexTplMut = useMutation({
-    mutationFn: (labels: string[]) => putTemplates("flexible", labels),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["settings"] }),
   });
 
@@ -518,13 +512,6 @@ export function SettingsPage({ month, setMonth }: { month: string; setMonth: (m:
         list={essTemplates}
         onChange={(l) => { setLocalEss(l); essTplMut.mutate(l); }}
         color="var(--c-essential)"
-      />
-      <TemplateEditor
-        title="Subscription template rows"
-        hint="Cloned each month — mark Cash/Credit as you go."
-        list={flexTemplates}
-        onChange={(l) => { setLocalFlex(l); flexTplMut.mutate(l); }}
-        color="var(--c-flexible)"
       />
     </div>
   );

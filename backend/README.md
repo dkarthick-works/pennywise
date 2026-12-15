@@ -140,7 +140,11 @@ only ever talks to this origin.
 | PUT    | `/api/settings/credit-billing-cycle` | set/clear credit statement closing day (`1..31` or `null`) |
 | PUT    | `/api/settings/credit-spending-threshold` | set/clear per-period credit spend warning (`> 0`, max 2 decimals, or `null`) |
 | GET    | `/api/templates` | template lists |
-| PUT    | `/api/templates/{section}` | replace a section's ordered template list |
+| PUT    | `/api/templates/essential` | replace the ordered essential template list |
+| GET    | `/api/subscriptions` | active schedules sorted by next due date, today's IST date and legacy name suggestions |
+| POST   | `/api/subscriptions` | schedule a full bill with `name`, `amount`, `kind` (cash/credit) and `frequency`. Monthly (default) uses `due_day` (1–31); `quarterly`, `half_yearly`, `yearly` use `next_due` (YYYY-MM-DD, today or later in IST) |
+| PUT    | `/api/subscriptions/{id}` | replace schedule details without rewriting posted months |
+| DELETE | `/api/subscriptions/{id}` | stop future entries; existing transactions remain |
 | GET    | `/api/transactions?month=YYYY-MM` \| `?year=YYYY` | rows + `settles`/`settled` |
 | POST   | `/api/transactions/parse` | turn everyday language into checked transaction previews; never saves |
 | POST   | `/api/transactions` | create (settlement may include `settles[]`) |
@@ -174,7 +178,7 @@ only ever talks to this origin.
 | GET    | `/api/insights` | emergency fund targets from essential spend |
 | GET    | `/api/months/{month}` | `{closed, seeded}` |
 | PUT    | `/api/months/{month}/closed` | toggle the cosmetic closed flag |
-| POST   | `/api/months/{month}/open` | clone templates into a fresh month, return its rows |
+| POST   | `/api/months/{month}/open` | clone essential templates into a fresh month, return its rows |
 | GET    | `/api/reserves?include_archived=false` | list user-owned reserves with entry-derived balances |
 | POST   | `/api/reserves` | create an active reserve (maximum five, including General) |
 | PATCH  | `/api/reserves/{id}` | rename a user-owned reserve, including General |
@@ -997,7 +1001,7 @@ to disable parsing without affecting other endpoints.
 ### Observability (OpenTelemetry)
 
 Set `OTEL_EXPORTER_OTLP_ENDPOINT` (plus `OTEL_EXPORTER_OTLP_HEADERS` for Grafana
-Cloud) to export traces and metrics; leave it empty to disable. Every `/api`
+Cloud) to export traces, metrics and subscription logs. Leave endpoints empty to disable. Every `/api`
 request gets a span named by its route (`PATCH /api/transactions/{id}`) with
 `user.id` and `request.id`; SQL queries (named after the sqlc query), OpenRouter
 and Goauth calls appear as child spans. The SMS worker emits `sms.process_job`
@@ -1006,6 +1010,36 @@ never recorded. `TestEveryRouteIsTraced` fails if a route stops producing a
 correctly named span. Local viewer: `docker compose --profile otel up -d jaeger`,
 endpoint `http://localhost:4318`, UI at http://localhost:16686. Plan and
 checklist: `roadmap/2026-12-03-opentelemetry-plan.md`.
+
+#### Subscription telemetry
+
+Structured OTLP/HTTP logs use the `pennywise.subscriptions` instrumentation
+scope. The default destination is the common endpoint plus `/v1/logs`.
+For a separate receiver or logs-only deployment, set the **full**
+`OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` URL and, if required, its own
+`OTEL_EXPORTER_OTLP_LOGS_HEADERS`. Otherwise the common headers apply.
+Use `OTEL_LOGS_EXPORTER=none` to disable logs without disabling traces.
+Jaeger only receives traces; use a logs-capable collector such as Grafana
+Cloud for the log records.
+
+| Event | What to inspect |
+|---|---|
+| `subscription.list`, `.create`, `.update`, `.stop` | HTTP status, outcome, validation or failure stage, duration, count or schedule changes |
+| `subscription.worker.started`, `.retry`, `.stopped` | Worker lifecycle and retries on the next minute tick |
+| `subscription.sweep` | Scan result, due/processed/skipped/failed counts; empty scans are DEBUG |
+| `subscription.renewal` | Per-schedule result, including cancelled, already advanced or stopped between scan and lock |
+| `subscription.posting` | One per committed bill: created, matched existing expense or filled a template; source, catch-up and short-month flags |
+
+Follow the trace ID from the request or sweep to SQL, renewal spans and
+postings. Filter by `subscription.id` for a schedule's history. A transaction
+failure reports the stage and unconfirmed count, not successful postings.
+WARN indicates rejected requests and ERROR indicates processing failures.
+Logs exclude names, amounts, payment details, dates, credentials, raw errors
+and request bodies. Metric labels contain no IDs: `subscription.operations`,
+`subscription.operation.duration` (seconds), `subscription.postings`, and
+`subscription.duplicates_prevented`. The API stops workers before flushing
+the telemetry batches. OTLP export is best effort, not a durable audit trail;
+`subscription_postings` is the authoritative billing record.
 
 ### Production refresh-cookie gate
 

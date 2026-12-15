@@ -35,6 +35,7 @@ type Server struct {
 	transactionParser transactionparser.Parser
 	aiSlots           chan struct{}
 	aiRateLimiter     *aiUserRateLimiter
+	subscriptions     subscriptionTelemetry
 }
 
 func NewServer(cfg config.Config, pool *pgxpool.Pool) (*Server, error) {
@@ -52,6 +53,11 @@ func NewServerWithTransactionParser(cfg config.Config, pool *pgxpool.Pool, parse
 		aiSlots:           make(chan struct{}, 4),
 		aiRateLimiter:     newAIUserRateLimiter(),
 	}
+	metrics, err := newSubscriptionTelemetry()
+	if err != nil {
+		return nil, err
+	}
+	s.subscriptions = metrics
 	proxy, err := auth.NewProxy(cfg.GoauthBaseURL, s.provisionFromToken)
 	if err != nil {
 		return nil, err
@@ -64,6 +70,7 @@ func (s *Server) Router() http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(otelMiddleware)
+	r.Use(s.subscriptions.observeHTTP)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 	r.Use(cors.Handler(cors.Options{
@@ -114,6 +121,11 @@ func (s *Server) Router() http.Handler {
 		pr.Put("/api/settings/preferences", s.handleUpdatePreferences)
 		pr.Put("/api/settings/credit-billing-cycle", s.handleUpdateCreditStatementDay)
 		pr.Put("/api/settings/credit-spending-threshold", s.handleUpdateCreditSpendingThreshold)
+
+		pr.Get("/api/subscriptions", s.handleListSubscriptions)
+		pr.Post("/api/subscriptions", s.handleSaveSubscription)
+		pr.Put("/api/subscriptions/{id}", s.handleSaveSubscription)
+		pr.Delete("/api/subscriptions/{id}", s.handleStopSubscription)
 
 		pr.Get("/api/templates", s.handleGetTemplates)
 		pr.Put("/api/templates/{section}", s.handlePutTemplates)

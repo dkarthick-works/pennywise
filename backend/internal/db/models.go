@@ -313,6 +313,24 @@ type SmsTransactionDraft struct {
 	Revision    int32              `json:"revision"`
 }
 
+type Subscription struct {
+	ID        uuid.UUID          `json:"id"`
+	UserID    uuid.UUID          `json:"user_id"`
+	Name      string             `json:"name"`
+	Amount    pgtype.Numeric     `json:"amount"`
+	Kind      TxnKind            `json:"kind"`
+	DueDay    int32              `json:"due_day"`
+	NextDue   pgtype.Date        `json:"next_due"`
+	StoppedAt pgtype.Timestamptz `json:"stopped_at"`
+	Frequency string             `json:"frequency"`
+}
+
+type SubscriptionPosting struct {
+	SubscriptionID uuid.UUID   `json:"subscription_id"`
+	BillingMonth   pgtype.Date `json:"billing_month"`
+	TransactionID  pgtype.UUID `json:"transaction_id"`
+}
+
 type Template struct {
 	ID       uuid.UUID `json:"id"`
 	UserID   uuid.UUID `json:"user_id"`

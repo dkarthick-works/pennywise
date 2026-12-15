@@ -5,14 +5,15 @@ import "github.com/ledger/backend/internal/db"
 // TransactionDTO mirrors the prototype's transaction shape so the frontend port
 // is a straight pass-through.
 type TransactionDTO struct {
-	ID       string   `json:"id"`
-	Section  string   `json:"section"`
-	Category string   `json:"category"`
-	Amount   float64  `json:"amount"`
-	Date     string   `json:"date"`
-	Kind     string   `json:"kind"`
-	Settles  []string `json:"settles,omitempty"` // settlement rows: linked credit ids
-	Settled  bool     `json:"settled"`           // credit rows: cleared by a settlement
+	ID             string   `json:"id"`
+	Section        string   `json:"section"`
+	Category       string   `json:"category"`
+	Amount         float64  `json:"amount"`
+	Date           string   `json:"date"`
+	Kind           string   `json:"kind"`
+	SubscriptionID string   `json:"subscription_id,omitempty"`
+	Settles        []string `json:"settles,omitempty"` // settlement rows: linked credit ids
+	Settled        bool     `json:"settled"`           // credit rows: cleared by a settlement
 }
 
 func txnToDTO(t db.Transaction) TransactionDTO {
