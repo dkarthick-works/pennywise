@@ -293,9 +293,10 @@ describe("Dashboard daily spend by day", () => {
     });
     expect(card.getByRole("heading", { name: /Daily Spend by Day/ })).toHaveTextContent("Daily Spend by Day");
     // Header total = cash+credit daily only (scoped to this card)
-    expect(card.getByText("₹150")).toBeInTheDocument();
+    expect(card.getByText("₹150 total")).toBeInTheDocument();
     // Past month: avg = 150/31 ≈ ₹5, no "so far"
-    expect(card.getByText(/Avg · ₹5\/day/)).toBeInTheDocument();
+    expect(card.getByText("Daily average")).toBeInTheDocument();
+    expect(card.getByText("₹5")).toHaveTextContent("₹5/day");
     expect(card.queryByText(/so far/)).not.toBeInTheDocument();
     expect(card.getByRole("group")).toHaveAccessibleName(
       /total ₹150, average ₹5 per day, 31 days/
@@ -318,9 +319,10 @@ describe("Dashboard daily spend by day", () => {
       expect(card.getByRole("group")).toBeInTheDocument();
     });
     // Full-series total includes future-dated txn
-    expect(card.getByText("₹3,700")).toBeInTheDocument();
+    expect(card.getByText("₹3,700 total")).toBeInTheDocument();
     // Avg numerator through today only: 700/7 = 100
-    expect(card.getByText(/Avg · ₹100\/day · so far/)).toBeInTheDocument();
+    expect(card.getByText("Daily average so far")).toBeInTheDocument();
+    expect(card.getByText("₹100")).toHaveTextContent("₹100/day");
     expect(card.getByRole("group")).toHaveAccessibleName(
       /total ₹3,700, average ₹100 per day so far, 31 days/
     );
@@ -346,7 +348,7 @@ describe("Dashboard daily spend by day", () => {
     const card = within(cardEl);
     expect(cardEl.querySelector('[aria-busy="true"]')).toBeTruthy();
     expect(card.queryByText("₹0")).not.toBeInTheDocument();
-    expect(card.queryByText(/Avg ·/)).not.toBeInTheDocument();
+    expect(card.queryByText(/Daily average/)).not.toBeInTheDocument();
     expect(card.queryByRole("group")).not.toBeInTheDocument();
 
     resolve([]);
@@ -366,7 +368,7 @@ describe("Dashboard daily spend by day", () => {
     expect(card.getByRole("button", { name: /Retry/i })).toBeInTheDocument();
     expect(card.queryByRole("group")).not.toBeInTheDocument();
     expect(card.queryByText("₹0")).not.toBeInTheDocument();
-    expect(card.queryByText(/Avg ·/)).not.toBeInTheDocument();
+    expect(card.queryByText(/Daily average/)).not.toBeInTheDocument();
   });
 
   it("highlights today only for the current month", async () => {

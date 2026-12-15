@@ -544,11 +544,15 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
               <>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "baseline", justifyContent: "flex-start", marginBottom: 14 }}>
                   <div style={{ flex: "none", textAlign: "left", whiteSpace: "nowrap" }}>
-                    <div className="num" style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.02em" }}>
-                      {inr(dailyByDayTotal)}
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-2)" }}>
+                      Daily average{dailyAvg.soFar ? " so far" : ""}
+                    </div>
+                    <div className="num" style={{ fontSize: 27, fontWeight: 750, letterSpacing: "-0.02em", lineHeight: 1.2, color: "var(--ink)" }}>
+                      {inr(dailyAvg.avg)}
+                      <span className="muted" style={{ fontSize: 14, fontWeight: 600, letterSpacing: 0 }}>/day</span>
                     </div>
                     <div className="muted" style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>
-                      Avg · {inr(dailyAvg.avg)}/day{dailyAvg.soFar ? " · so far" : ""}
+                      {inr(dailyByDayTotal)} total
                     </div>
                   </div>
                 </div>
