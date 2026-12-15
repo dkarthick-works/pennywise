@@ -83,11 +83,21 @@
 .event-transaction-amount strong { font-size: 20px; }
 .event-pagination { justify-content: center; margin: 20px 0; }
 .event-suggestions { margin: 20px 0; }
-.event-suggestions .event-section-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
-.event-suggestions ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.event-suggestions li { padding: 12px; border: 1px solid var(--border); border-radius: 10px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
-.event-suggestions li strong { overflow-wrap: anywhere; }
-.event-suggestions .muted { font-size: 13px; }
+.event-suggestions .event-section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 8px; }
+.event-suggestions-all { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; color: var(--accent-ink); text-decoration: none; }
+.event-suggestions-all:hover { color: var(--accent-strong); }
+.event-suggestions ul { list-style: none; padding: 0; margin: 0 -10px; }
+.event-suggestions li + li { border-top: 1px solid var(--border-2); }
+.event-suggestion { display: flex; align-items: center; gap: 14px; padding: 12px 10px; border-radius: var(--r-sm); color: inherit; text-decoration: none; transition: background .15s; }
+.event-suggestion:hover { background: var(--surface-2); }
+.event-suggestion:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.event-suggestion-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.event-suggestion-text strong { font-size: 14.5px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.event-suggestion-text .muted { font-size: 12.5px; color: var(--ink-3); }
+.event-suggestion-amount { font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.event-suggestion-chev { flex: none; color: var(--ink-3); transition: transform .15s, color .15s; }
+.event-suggestion:hover .event-suggestion-chev { color: var(--ink-2); transform: translateX(2px); }
+.event-suggestions > p.muted { font-size: 13px; margin: 6px 0 0; }
 @media (max-width: 680px) {
   .event-item-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .event-item-name, .event-item-actions { grid-column: 1 / -1; }

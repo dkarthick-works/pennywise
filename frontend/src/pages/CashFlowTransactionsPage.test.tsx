@@ -69,19 +69,8 @@ describe("CashFlowTransactionsPage", () => {
     expect(screen.getByText("₹425")).toBeInTheDocument();
     expect(screen.getByText("Balance remaining")).toBeInTheDocument();
     expect(screen.getByText("+₹575")).toBeInTheDocument();
-    expect(screen.getByText("Free money")).toBeInTheDocument();
-    expect(screen.getByText("+₹200")).toBeInTheDocument();
-    expect(screen.queryByText("bare_minimum_remaining")).not.toBeInTheDocument();
-    const remainingToggle = screen.getByRole("button", { name: "Budget remaining" });
-    expect(remainingToggle).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(remainingToggle);
-    expect(remainingToggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("bare_minimum_remaining")).toBeInTheDocument();
-    expect(screen.getByText("+₹80")).toBeInTheDocument();
-    expect(screen.getByText("subscriptions_budget_remaining")).toBeInTheDocument();
-    expect(screen.getByText("+₹50")).toBeInTheDocument();
-    expect(screen.getByText("daily_budget_remaining")).toBeInTheDocument();
-    expect(screen.getByText("+₹70")).toBeInTheDocument();
+    expect(screen.queryByText("Free money")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Budget remaining" })).not.toBeInTheDocument();
 
     const sectionHeadings = screen.getAllByRole("heading", { level: 2 });
     expect(sectionHeadings.map((heading) => heading.textContent)).toEqual([

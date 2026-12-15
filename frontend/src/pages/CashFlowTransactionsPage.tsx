@@ -18,12 +18,10 @@ function SignedStat({
   label,
   value,
   ready,
-  size = 24,
 }: {
   label: string;
   value: number | undefined;
   ready: boolean;
-  size?: number;
 }) {
   const amount = value ?? 0;
   return (
@@ -32,7 +30,7 @@ function SignedStat({
       <div
         className="num"
         style={{
-          fontSize: size,
+          fontSize: 24,
           fontWeight: 800,
           letterSpacing: "-0.03em",
           color: amount >= 0 ? "var(--pos)" : "var(--neg)",
@@ -60,7 +58,6 @@ export function CashFlowTransactionsPage({
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(() => new Set());
-  const [showBudgetRemaining, setShowBudgetRemaining] = useState(false);
   const rawMonth = searchParams.get("month");
   const month = rawMonth && MONTH_RE.test(rawMonth) ? rawMonth : fallbackMonth;
 
@@ -143,51 +140,6 @@ export function CashFlowTransactionsPage({
             value={dashboardQuery.data?.remaining_balance}
             ready={dashboardReady}
           />
-          <SignedStat
-            label="Free money"
-            value={dashboardQuery.data?.free_money}
-            ready={dashboardReady}
-          />
-        </div>
-        <div className="cash-flow-debug">
-          <button
-            type="button"
-            className="cash-flow-debug-toggle"
-            aria-expanded={showBudgetRemaining}
-            aria-controls="cash-flow-budget-remaining"
-            onClick={() => setShowBudgetRemaining((open) => !open)}
-          >
-            <IconChevR
-              size={14}
-              style={{
-                transform: showBudgetRemaining ? "rotate(90deg)" : "none",
-                transition: "transform .15s",
-              }}
-            />
-            Budget remaining
-          </button>
-          {showBudgetRemaining && (
-            <div id="cash-flow-budget-remaining" className="cash-flow-stats-grid">
-              <SignedStat
-                label="bare_minimum_remaining"
-                value={dashboardQuery.data?.bare_minimum_remaining}
-                ready={dashboardReady}
-                size={18}
-              />
-              <SignedStat
-                label="subscriptions_budget_remaining"
-                value={dashboardQuery.data?.subscriptions_budget_remaining}
-                ready={dashboardReady}
-                size={18}
-              />
-              <SignedStat
-                label="daily_budget_remaining"
-                value={dashboardQuery.data?.daily_budget_remaining}
-                ready={dashboardReady}
-                size={18}
-              />
-            </div>
-          )}
         </div>
       </div>
 
