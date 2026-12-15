@@ -1,12 +1,10 @@
 package api
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"github.com/ledger/backend/internal/db"
 )
@@ -37,22 +35,8 @@ func (s *Server) handleGetCategoryGroupTransactions(w http.ResponseWriter, r *ht
 		return
 	}
 
-	uid := userID(r)
-	grp, err := s.q.GetCategoryGroup(r.Context(), db.GetCategoryGroupParams{
-		ID:     id,
-		UserID: uid,
-	})
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeErr(w, http.StatusNotFound, "category group not found")
-			return
-		}
-		writeErr(w, http.StatusInternalServerError, "could not load category group")
-		return
-	}
-
-	rows, err := s.q.ListTransactionsByGroupForMonth(r.Context(), db.ListTransactionsByGroupForMonthParams{
-		UserID:   uid,
+	rows, err := s.q.GetCategoryGroupTransactionsForMonth(r.Context(), db.GetCategoryGroupTransactionsForMonthParams{
+		UserID:   userID(r),
 		FromDate: fromDate,
 		ToDate:   toDate,
 		GroupID:  id,
@@ -61,26 +45,30 @@ func (s *Server) handleGetCategoryGroupTransactions(w http.ResponseWriter, r *ht
 		writeErr(w, http.StatusInternalServerError, "could not load category group transactions")
 		return
 	}
-	total, err := s.q.SumTransactionsByGroupForMonth(r.Context(), db.SumTransactionsByGroupForMonthParams{
-		UserID:   uid,
-		FromDate: fromDate,
-		ToDate:   toDate,
-		GroupID:  id,
-	})
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "could not load category group transactions")
+	if len(rows) == 0 {
+		writeErr(w, http.StatusNotFound, "category group not found")
 		return
 	}
 
 	out := make([]TransactionDTO, 0, len(rows))
-	for _, t := range rows {
-		out = append(out, txnToDTO(t))
+	for _, row := range rows {
+		if !row.TransactionID.Valid {
+			continue // The left join returned the group without a matching transaction.
+		}
+		out = append(out, txnToDTO(db.Transaction{
+			ID:       uuid.UUID(row.TransactionID.Bytes),
+			Section:  *row.Section,
+			Category: *row.Category,
+			Amount:   row.Amount,
+			TxnDate:  row.TxnDate,
+			Kind:     *row.Kind,
+		}))
 	}
 	writeJSON(w, http.StatusOK, CategoryGroupTransactionsDTO{
-		GroupID:      grp.ID.String(),
-		GroupName:    grp.Name,
+		GroupID:      rows[0].GroupID.String(),
+		GroupName:    rows[0].GroupName,
 		Month:        month,
-		Total:        numToFloat(total),
+		Total:        numToFloat(rows[0].Total),
 		Transactions: out,
 	})
 }

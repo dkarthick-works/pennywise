@@ -362,18 +362,13 @@ func (s *Server) handleDeleteCategoryMapping(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	uid := userID(r)
-	if _, err := s.q.GetCategoryMapping(r.Context(), db.GetCategoryMappingParams{ID: id, UserID: uid}); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeErr(w, http.StatusNotFound, "mapping not found")
-			return
-		}
-		writeErr(w, http.StatusInternalServerError, "could not load mapping")
+	deleted, err := s.q.DeleteCategoryMapping(r.Context(), db.DeleteCategoryMappingParams{ID: id, UserID: userID(r)})
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "could not delete mapping")
 		return
 	}
-
-	if err := s.q.DeleteCategoryMapping(r.Context(), db.DeleteCategoryMappingParams{ID: id, UserID: uid}); err != nil {
-		writeErr(w, http.StatusInternalServerError, "could not delete mapping")
+	if deleted == 0 {
+		writeErr(w, http.StatusNotFound, "mapping not found")
 		return
 	}
 

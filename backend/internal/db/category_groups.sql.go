@@ -65,7 +65,7 @@ func (q *Queries) DeleteCategoryGroup(ctx context.Context, arg DeleteCategoryGro
 	return err
 }
 
-const deleteCategoryMapping = `-- name: DeleteCategoryMapping :exec
+const deleteCategoryMapping = `-- name: DeleteCategoryMapping :execrows
 DELETE FROM category_mappings
 WHERE id = $1 AND user_id = $2
 `
@@ -75,9 +75,12 @@ type DeleteCategoryMappingParams struct {
 	UserID uuid.UUID `json:"user_id"`
 }
 
-func (q *Queries) DeleteCategoryMapping(ctx context.Context, arg DeleteCategoryMappingParams) error {
-	_, err := q.db.Exec(ctx, deleteCategoryMapping, arg.ID, arg.UserID)
-	return err
+func (q *Queries) DeleteCategoryMapping(ctx context.Context, arg DeleteCategoryMappingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteCategoryMapping, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getCategoryGroup = `-- name: GetCategoryGroup :one
@@ -104,29 +107,78 @@ func (q *Queries) GetCategoryGroup(ctx context.Context, arg GetCategoryGroupPara
 	return i, err
 }
 
-const getCategoryMapping = `-- name: GetCategoryMapping :one
-SELECT id, user_id, raw_category, normalized_category, group_id, created_at, updated_at FROM category_mappings
-WHERE id = $1 AND user_id = $2
+const getCategoryGroupTransactionsForMonth = `-- name: GetCategoryGroupTransactionsForMonth :many
+SELECT cg.id AS group_id, cg.name AS group_name,
+       COALESCE(SUM(m.amount) OVER (), 0)::numeric AS total,
+       m.id AS transaction_id, m.section, m.category, m.amount, m.txn_date, m.kind
+FROM category_groups cg
+LEFT JOIN transactions m
+    ON m.user_id = cg.user_id
+    AND m.txn_date >= $1
+    AND m.txn_date < $2
+    AND EXISTS (
+        SELECT 1 FROM category_mappings cm
+        WHERE cm.group_id = cg.id
+          AND cm.user_id = cg.user_id
+          AND cm.normalized_category = lower(regexp_replace(btrim(m.category), '\s+', ' ', 'g'))
+    )
+WHERE cg.id = $3 AND cg.user_id = $4
+ORDER BY m.txn_date DESC, m.created_at DESC
 `
 
-type GetCategoryMappingParams struct {
-	ID     uuid.UUID `json:"id"`
-	UserID uuid.UUID `json:"user_id"`
+type GetCategoryGroupTransactionsForMonthParams struct {
+	FromDate pgtype.Date `json:"from_date"`
+	ToDate   pgtype.Date `json:"to_date"`
+	GroupID  uuid.UUID   `json:"group_id"`
+	UserID   uuid.UUID   `json:"user_id"`
 }
 
-func (q *Queries) GetCategoryMapping(ctx context.Context, arg GetCategoryMappingParams) (CategoryMapping, error) {
-	row := q.db.QueryRow(ctx, getCategoryMapping, arg.ID, arg.UserID)
-	var i CategoryMapping
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.RawCategory,
-		&i.NormalizedCategory,
-		&i.GroupID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+type GetCategoryGroupTransactionsForMonthRow struct {
+	GroupID       uuid.UUID      `json:"group_id"`
+	GroupName     string         `json:"group_name"`
+	Total         pgtype.Numeric `json:"total"`
+	TransactionID pgtype.UUID    `json:"transaction_id"`
+	Section       *Section       `json:"section"`
+	Category      *string        `json:"category"`
+	Amount        pgtype.Numeric `json:"amount"`
+	TxnDate       pgtype.Date    `json:"txn_date"`
+	Kind          *TxnKind       `json:"kind"`
+}
+
+// The left join preserves an owned group even when no transactions match.
+func (q *Queries) GetCategoryGroupTransactionsForMonth(ctx context.Context, arg GetCategoryGroupTransactionsForMonthParams) ([]GetCategoryGroupTransactionsForMonthRow, error) {
+	rows, err := q.db.Query(ctx, getCategoryGroupTransactionsForMonth,
+		arg.FromDate,
+		arg.ToDate,
+		arg.GroupID,
+		arg.UserID,
 	)
-	return i, err
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetCategoryGroupTransactionsForMonthRow
+	for rows.Next() {
+		var i GetCategoryGroupTransactionsForMonthRow
+		if err := rows.Scan(
+			&i.GroupID,
+			&i.GroupName,
+			&i.Total,
+			&i.TransactionID,
+			&i.Section,
+			&i.Category,
+			&i.Amount,
+			&i.TxnDate,
+			&i.Kind,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const insertCategoryGroup = `-- name: InsertCategoryGroup :one
@@ -431,64 +483,6 @@ func (q *Queries) ListTransactionCategoryTexts(ctx context.Context, arg ListTran
 	return items, nil
 }
 
-const listTransactionsByGroupForMonth = `-- name: ListTransactionsByGroupForMonth :many
-SELECT t.id, t.user_id, t.section, t.category, t.amount, t.txn_date, t.kind, t.created_at, t.updated_at, t.normalized_name
-FROM transactions t
-WHERE t.user_id = $1
-  AND t.txn_date >= $2
-  AND t.txn_date < $3
-  AND EXISTS (
-      SELECT 1 FROM category_mappings cm
-      WHERE cm.group_id = $4
-        AND cm.user_id = $1
-        AND cm.normalized_category = lower(regexp_replace(btrim(t.category), '\s+', ' ', 'g'))
-  )
-ORDER BY t.txn_date DESC, t.created_at DESC
-`
-
-type ListTransactionsByGroupForMonthParams struct {
-	UserID   uuid.UUID   `json:"user_id"`
-	FromDate pgtype.Date `json:"from_date"`
-	ToDate   pgtype.Date `json:"to_date"`
-	GroupID  uuid.UUID   `json:"group_id"`
-}
-
-func (q *Queries) ListTransactionsByGroupForMonth(ctx context.Context, arg ListTransactionsByGroupForMonthParams) ([]Transaction, error) {
-	rows, err := q.db.Query(ctx, listTransactionsByGroupForMonth,
-		arg.UserID,
-		arg.FromDate,
-		arg.ToDate,
-		arg.GroupID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Transaction
-	for rows.Next() {
-		var i Transaction
-		if err := rows.Scan(
-			&i.ID,
-			&i.UserID,
-			&i.Section,
-			&i.Category,
-			&i.Amount,
-			&i.TxnDate,
-			&i.Kind,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.NormalizedName,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listUnmappedCategoryTexts = `-- name: ListUnmappedCategoryTexts :many
 SELECT DISTINCT t.category
 FROM transactions t
@@ -614,39 +608,6 @@ func (q *Queries) SumSpendByGroupsForMonth(ctx context.Context, arg SumSpendByGr
 		return nil, err
 	}
 	return items, nil
-}
-
-const sumTransactionsByGroupForMonth = `-- name: SumTransactionsByGroupForMonth :one
-SELECT COALESCE(SUM(t.amount), 0)::numeric AS total
-FROM transactions t
-WHERE t.user_id = $1
-  AND t.txn_date >= $2
-  AND t.txn_date < $3
-  AND EXISTS (
-      SELECT 1 FROM category_mappings cm
-      WHERE cm.group_id = $4
-        AND cm.user_id = $1
-        AND cm.normalized_category = lower(regexp_replace(btrim(t.category), '\s+', ' ', 'g'))
-  )
-`
-
-type SumTransactionsByGroupForMonthParams struct {
-	UserID   uuid.UUID   `json:"user_id"`
-	FromDate pgtype.Date `json:"from_date"`
-	ToDate   pgtype.Date `json:"to_date"`
-	GroupID  uuid.UUID   `json:"group_id"`
-}
-
-func (q *Queries) SumTransactionsByGroupForMonth(ctx context.Context, arg SumTransactionsByGroupForMonthParams) (pgtype.Numeric, error) {
-	row := q.db.QueryRow(ctx, sumTransactionsByGroupForMonth,
-		arg.UserID,
-		arg.FromDate,
-		arg.ToDate,
-		arg.GroupID,
-	)
-	var total pgtype.Numeric
-	err := row.Scan(&total)
-	return total, err
 }
 
 const updateCategoryGroupName = `-- name: UpdateCategoryGroupName :one

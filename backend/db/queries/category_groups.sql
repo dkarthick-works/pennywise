@@ -77,32 +77,24 @@ WHERE user_id = sqlc.arg(user_id)
 GROUP BY date_trunc('month', txn_date)
 ORDER BY date_trunc('month', txn_date);
 
--- name: ListTransactionsByGroupForMonth :many
-SELECT t.*
-FROM transactions t
-WHERE t.user_id = sqlc.arg(user_id)
-  AND t.txn_date >= sqlc.arg(from_date)
-  AND t.txn_date < sqlc.arg(to_date)
-  AND EXISTS (
-      SELECT 1 FROM category_mappings cm
-      WHERE cm.group_id = sqlc.arg(group_id)
-        AND cm.user_id = sqlc.arg(user_id)
-        AND cm.normalized_category = lower(regexp_replace(btrim(t.category), '\s+', ' ', 'g'))
-  )
-ORDER BY t.txn_date DESC, t.created_at DESC;
-
--- name: SumTransactionsByGroupForMonth :one
-SELECT COALESCE(SUM(t.amount), 0)::numeric AS total
-FROM transactions t
-WHERE t.user_id = sqlc.arg(user_id)
-  AND t.txn_date >= sqlc.arg(from_date)
-  AND t.txn_date < sqlc.arg(to_date)
-  AND EXISTS (
-      SELECT 1 FROM category_mappings cm
-      WHERE cm.group_id = sqlc.arg(group_id)
-        AND cm.user_id = sqlc.arg(user_id)
-        AND cm.normalized_category = lower(regexp_replace(btrim(t.category), '\s+', ' ', 'g'))
-  );
+-- name: GetCategoryGroupTransactionsForMonth :many
+-- The left join preserves an owned group even when no transactions match.
+SELECT cg.id AS group_id, cg.name AS group_name,
+       COALESCE(SUM(m.amount) OVER (), 0)::numeric AS total,
+       m.id AS transaction_id, m.section, m.category, m.amount, m.txn_date, m.kind
+FROM category_groups cg
+LEFT JOIN transactions m
+    ON m.user_id = cg.user_id
+    AND m.txn_date >= sqlc.arg(from_date)
+    AND m.txn_date < sqlc.arg(to_date)
+    AND EXISTS (
+        SELECT 1 FROM category_mappings cm
+        WHERE cm.group_id = cg.id
+          AND cm.user_id = cg.user_id
+          AND cm.normalized_category = lower(regexp_replace(btrim(m.category), '\s+', ' ', 'g'))
+    )
+WHERE cg.id = sqlc.arg(group_id) AND cg.user_id = sqlc.arg(user_id)
+ORDER BY m.txn_date DESC, m.created_at DESC;
 
 -- name: ListUnmappedCategoryTexts :many
 SELECT DISTINCT t.category
@@ -159,15 +151,11 @@ SELECT * FROM category_mappings
 WHERE group_id = $1 AND user_id = $2
 ORDER BY raw_category;
 
--- name: GetCategoryMapping :one
-SELECT * FROM category_mappings
-WHERE id = $1 AND user_id = $2;
-
 -- name: InsertCategoryMapping :one
 INSERT INTO category_mappings (user_id, raw_category, normalized_category, group_id)
 VALUES ($1, $2, $3, $4)
 RETURNING *;
 
--- name: DeleteCategoryMapping :exec
+-- name: DeleteCategoryMapping :execrows
 DELETE FROM category_mappings
 WHERE id = $1 AND user_id = $2;
