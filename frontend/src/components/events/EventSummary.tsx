@@ -12,7 +12,7 @@ export function EventStatusChip({ status }: { status: EventStatus }) {
 export function EventBudgetBar({ expected, actual }: { expected: number; actual: number }) {
   const snap = eventBudgetSnapshot(expected, actual);
   return <div className="event-list-used">
-    <div className="event-list-bar-wrap"><div className="event-list-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, snap.usedPct ?? 0)} aria-valuetext={`${snap.usedPct ?? 0}% of estimate recorded`} aria-label="Spent versus budget"><span style={{ width: `${snap.barPct}%`, background: snap.remaining < 0 ? "var(--neg)" : "var(--accent)" }} /><i className="event-list-bar-limit" aria-hidden="true" /></div>{snap.usedPct == null ? <span className="event-list-bar-value muted">—</span> : <strong className="event-list-bar-value">{snap.usedPct}% used</strong>}</div>
+    <div className="event-list-bar-wrap"><div className="event-list-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, snap.usedPct ?? 0)} aria-valuetext={`${snap.usedPct ?? 0}% of estimate recorded`} aria-label="Spent versus budget"><span style={{ width: `${snap.barPct}%`, background: snap.remaining < 0 ? "var(--neg)" : "var(--accent)" }} /></div>{snap.usedPct == null ? <span className="event-list-bar-value muted">—</span> : <strong className="event-list-bar-value">{snap.usedPct}% used</strong>}</div>
   </div>;
 }
 export function EventSummary({ summary }: { summary: EventSummaryDTO }) {
@@ -30,21 +30,22 @@ export function EventListCard({ event, returnState }: { event: PlannedEvent; ret
   const { remaining } = eventBudgetSnapshot(summary.expected_total, summary.actual_total);
   const variance = remaining > 0 ? `${money2(remaining)} under budget` : remaining < 0 ? `${money2(-remaining)} over budget` : "On budget";
   const titleId = `event-title-${event.id}`;
-  return <article role="listitem">
-    <Link className="card card-pad event-list-item" to={`/events/${event.id}`} state={returnState} aria-labelledby={titleId}>
+  // The name link stretches over the whole card (::after); the costs link sits above it.
+  return <article role="listitem" className="card card-pad event-list-item">
       <div className="event-list-head">
         <div className="event-list-title">
-          <h2 className="event-list-name" id={titleId}>{event.name}</h2>
+          <h2 className="event-list-name" id={titleId}><Link to={`/events/${event.id}`} state={returnState}>{event.name}</Link></h2>
           <span className="event-list-date"><IconCalendar size={14} />{event.target_date ? `${prettyDate(event.target_date)} ${event.target_date.slice(0, 4)}` : "Date not set"}</span>
         </div>
         <div className="event-list-states"><EventStatusChip status={event.status} />{event.converted_transaction_id && <span className="chip event-converted-chip">In transactions</span>}</div>
         <IconChevR size={18} />
       </div>
-      {summary.item_count ? <dl className="event-list-metrics">
+      <div className="event-list-foot">{summary.item_count ? <dl className="event-list-metrics">
         <div><dt>{summary.budget_complete ? "Expected" : "Known estimate"}</dt><dd>{summary.missing_expected_count === summary.item_count ? "—" : money2(summary.expected_total)}</dd></div>
         <div><dt>{summary.actuals_complete ? "Actual" : "Recorded actual"}</dt><dd>{summary.missing_actual_count === summary.item_count ? "—" : money2(summary.actual_total)}</dd></div>
         <div><dt>{canCompare ? "Budget result" : "Cost items"}</dt><dd>{canCompare ? variance : `${summary.item_count - summary.missing_actual_count}/${summary.item_count} actuals entered`}</dd></div>
       </dl> : <p className="event-empty-line">No costs yet</p>}
-    </Link>
+        <Link className="btn btn-soft" to={`/events/${event.id}/edit?focus=costs`} state={returnState} aria-describedby={titleId}>{summary.item_count ? "Record costs" : "Add costs"}</Link>
+      </div>
   </article>;
 }

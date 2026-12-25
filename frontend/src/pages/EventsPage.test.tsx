@@ -22,6 +22,7 @@ describe("Events list", () => {
   it("renders server summaries, links, status filter, and next page", async () => {
     vi.mocked(listEvents).mockResolvedValue({ events: [eventFixture()], limit: 50, offset: 0, has_more: true }); mount("/events?status=all");
     expect(await screen.findByRole("link", { name: "Car service" })).toHaveAttribute("href", "/events/event-1");
+    expect(screen.getByRole("link", { name: "Record costs" })).toHaveAttribute("href", "/events/event-1/edit?focus=costs");
     expect(screen.getByText("Date not set")).toBeInTheDocument();
     expect(screen.queryByText(/under budget/i)).not.toBeInTheDocument();
     expect(screen.getByText("0/1 actuals entered")).toBeInTheDocument();

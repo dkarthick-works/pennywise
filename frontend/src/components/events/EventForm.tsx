@@ -5,8 +5,9 @@ import type { EventInput, EventUpdateInput, PlannedEventDetail } from "../../api
 import { eventAmount, eventDraft, eventStatuses, eventStatusLabel, newEventItem, serializeEvent } from "../../lib/events";
 import type { EventItemDraft } from "../../lib/events";
 import { money2 } from "../../lib/money";
+import { formatIndianAmount } from "../../lib/parseAmount";
 import { eventAccountingNote } from "./EventSummary";
-import { IconArrowD, IconArrowU, IconPlus, IconTrash } from "../ui/Icons";
+import { IconGrip, IconPlus, IconTrash } from "../ui/Icons";
 import { DateField } from "../ui/DateField";
 
 interface Props {
@@ -14,6 +15,13 @@ interface Props {
   onSave: (input: EventInput | EventUpdateInput) => Promise<PlannedEventDetail>;
   onReload?: () => Promise<PlannedEventDetail>;
   returnPath: string;
+}
+// Shows 2,03,500 at rest and plain digits while editing; the draft never holds commas.
+function CostInput({ value, onChange, ...props }: { id: string; "aria-label": string; value: string; autoFocus?: boolean; onChange: (value: string) => void }) {
+  const [focused, setFocused] = useState(false);
+  let shown = value;
+  if (!focused) try { shown = formatIndianAmount(eventAmount(value)); } catch { /* keep invalid text visible to fix */ }
+  return <input {...props} className="input" inputMode="decimal" placeholder="Not entered" value={shown} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={e => onChange(e.target.value.replaceAll(",", ""))} />;
 }
 export function EventForm({ event, onSave, onReload, returnPath }: Props) {
   const navigate = useNavigate();
@@ -23,6 +31,8 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
   const [initial, setInitial] = useState(() => eventDraft(event));
   const [draft, setDraft] = useState(() => eventDraft(event));
   const costMode = !!event && new URLSearchParams(location.search).get("focus") === "costs";
+  const rowsRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number; startY: number; dy: number } | null>(null);
   const nameToFocus = useRef<string>(null);
   const firstActual = draft.items.find(item => item.actual === "") ?? draft.items[0];
   const [pending, setPending] = useState(false);
@@ -58,8 +68,9 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
         const amount = eventAmount(item[field]);
         if (amount !== null) { paise += BigInt(Math.round(amount * 100)); count++; }
       }
-      return count ? `${money2(Number(paise) / 100)} · ${count}/${draft.items.length} entered` : "None entered";
-    } catch { return "Check entered costs"; }
+      if (!count) return <span className="event-total-note">None entered</span>;
+      return <>{money2(Number(paise) / 100)}{count < draft.items.length && <span className="event-total-note">{count} of {draft.items.length} entered</span>}</>;
+    } catch { return <span className="event-total-note">Check entered costs</span>; }
   }
   function leave() {
     if ((dirty || pending) && !window.confirm("Discard unsaved event changes and leave?")) return;
@@ -68,8 +79,20 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
   function patchItem(key: string, patch: Partial<EventItemDraft>) {
     setDraft(d => ({ ...d, items: d.items.map(i => i.key === key ? { ...i, ...patch } : i) }));
   }
-  function move(index: number, delta: number) {
-    setDraft(d => { const items = [...d.items]; [items[index], items[index + delta]] = [items[index + delta], items[index]]; return { ...d, items }; });
+  function move(from: number, to: number) {
+    if (to === from || to < 0 || to >= draft.items.length) return;
+    setDraft(d => { const items = [...d.items]; items.splice(to, 0, ...items.splice(from, 1)); return { ...d, items }; });
+  }
+  // The landing index is the number of other rows whose midpoint is above the pointer.
+  function dropIndex(e: React.PointerEvent, from: number) {
+    const rows = [...(rowsRef.current?.children ?? [])].slice(0, draft.items.length);
+    return rows.filter((row, i) => { const r = row.getBoundingClientRect(); return i !== from && r.top + r.height / 2 < e.clientY; }).length;
+  }
+  function dragClass(index: number) {
+    if (!drag) return "";
+    if (index === drag.from) return " is-dragging";
+    if (index !== drag.to) return "";
+    return drag.to < drag.from ? " drop-before" : " drop-after";
   }
   function remove(item: EventItemDraft) {
     if (item.id && !window.confirm(`Remove “${item.name}”? Saving removes this item and its costs; item history cannot be restored.`)) return;
@@ -121,23 +144,29 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
         </>}
         <div className="event-editor-heading"><h2 className="card-h">Cost items</h2><p className="muted">Include unpaid bills in actual costs. Leave unknown costs blank; use 0 if nothing was owed.</p></div>
         {costMode && <p className="muted">{eventAccountingNote}</p>}
-        <div className="event-items-editor">
-          {draft.items.map((item, index) => <fieldset className="event-item-row" aria-label={`Cost item ${index + 1}`} key={item.key}>
-            <div className="event-item-name"><label htmlFor={`name-${item.key}`}>Item {index + 1} name</label><input id={`name-${item.key}`} className="input" placeholder="e.g. Venue deposit" value={item.name} maxLength={200} required onChange={e => patchItem(item.key, { name: e.target.value })} /></div>
-            <div><label htmlFor={`expected-${item.key}`}>Expected (₹)</label><input id={`expected-${item.key}`} className="input" aria-label={`Item ${index + 1} expected cost`} inputMode="decimal" placeholder="Not entered" value={item.expected} onChange={e => patchItem(item.key, { expected: e.target.value })} /></div>
-            <div><label htmlFor={`actual-${item.key}`}>Actual (₹)</label><input id={`actual-${item.key}`} className="input" aria-label={`Item ${index + 1} actual incurred cost`} inputMode="decimal" placeholder="Not entered" value={item.actual} autoFocus={costMode && item.key === firstActual?.key} onChange={e => patchItem(item.key, { actual: e.target.value })} /></div>
-            <div className="event-item-actions">
-              <button type="button" className="btn btn-ghost" aria-label={`Move item ${index + 1} up`} disabled={index === 0} onClick={() => move(index, -1)}><IconArrowU size={17} /></button>
-              <button type="button" className="btn btn-ghost" aria-label={`Move item ${index + 1} down`} disabled={index === draft.items.length - 1} onClick={() => move(index, 1)}><IconArrowD size={17} /></button>
-              <button type="button" className="btn btn-ghost event-item-delete" aria-label={`Remove item ${index + 1}`} onClick={() => remove(item)}><IconTrash size={17} /></button>
-            </div>
+        <div className="event-items-editor" ref={rowsRef}>
+          {draft.items.map((item, index) => <fieldset className={`event-item-row${dragClass(index)}`} style={drag?.from === index ? { transform: `translateY(${drag.dy}px)` } : undefined} aria-label={`Cost item ${index + 1}`} key={item.key}>
+            <button type="button" className="btn btn-ghost event-item-grip" aria-label={`Reorder item ${index + 1}`} title="Drag to reorder, or press ↑ / ↓" disabled={draft.items.length < 2}
+              onPointerDown={e => { if (e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); setDrag({ from: index, to: index, startY: e.pageY, dy: 0 }); }}
+              onPointerMove={e => { if (!drag) return; const to = dropIndex(e, index); setDrag({ ...drag, to, dy: e.pageY - drag.startY }); rowsRef.current?.children[to].scrollIntoView({ block: "nearest" }); }}
+              onPointerUp={e => { if (!drag) return; move(index, dropIndex(e, index)); setDrag(null); }}
+              onPointerCancel={() => setDrag(null)}
+              onKeyDown={e => { const delta = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0; if (!delta || drag) return; e.preventDefault(); move(index, index + delta); }}
+            ><IconGrip size={17} /></button>
+            <div className="event-item-name"><label htmlFor={`name-${item.key}`}>Item</label><input id={`name-${item.key}`} className="input" aria-label={`Item ${index + 1} name`} placeholder="e.g. Venue deposit" value={item.name} maxLength={200} required onChange={e => patchItem(item.key, { name: e.target.value })} /></div>
+            <div><label htmlFor={`expected-${item.key}`}>Expected (₹)</label><CostInput id={`expected-${item.key}`} aria-label={`Item ${index + 1} expected cost`} value={item.expected} onChange={expected => patchItem(item.key, { expected })} /></div>
+            <div><label htmlFor={`actual-${item.key}`}>Actual (₹)</label><CostInput id={`actual-${item.key}`} aria-label={`Item ${index + 1} actual incurred cost`} value={item.actual} autoFocus={costMode && item.key === firstActual?.key} onChange={actual => patchItem(item.key, { actual })} /></div>
+            <button type="button" className="btn btn-ghost event-item-delete" aria-label={`Remove item ${index + 1}`} onClick={() => remove(item)}><IconTrash size={17} /></button>
           </fieldset>)}
           <button type="button" className="event-add-row" disabled={draft.items.length >= 500} onClick={addItem} autoFocus={costMode && !draft.items.length}><IconPlus size={17} /> Add cost item</button>
         </div>
-        {draft.items.length > 0 && <dl className="event-draft-totals">
-          <div><dt>Expected so far</dt><dd>{costTotal("expected")}</dd></div>
-          <div><dt>Actual so far</dt><dd>{costTotal("actual")}</dd></div>
-        </dl>}
+        {draft.items.length > 0 && <div className="event-draft-totals">
+          <span className="event-total-label" aria-hidden="true">Total</span>
+          <dl>
+            <div><dt>Total expected</dt><dd>{costTotal("expected")}</dd></div>
+            <div><dt>Total actual</dt><dd>{costTotal("actual")}</dd></div>
+          </dl>
+        </div>}
       </fieldset>
       {error && <p className="err-msg" role="alert" tabIndex={-1} ref={errorRef}>{error}</p>}
       {blocked && <button type="button" className="btn btn-soft" onClick={() => void reload()} disabled={pending}>Discard draft and reload</button>}
