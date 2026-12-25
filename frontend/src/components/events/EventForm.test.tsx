@@ -34,16 +34,46 @@ describe("EventForm", () => {
     expect(screen.getByLabelText("Item 1 name")).toHaveValue("Service bill");
     expect(screen.getByLabelText("Item 2 name")).toHaveFocus();
     fireEvent.change(screen.getByLabelText("Item 2 actual incurred cost"), { target: { value: "0" } });
-    expect(screen.getByText("₹0 · 1/2 entered")).toBeInTheDocument();
+    expect(screen.getByText("Total actual").nextElementSibling).toHaveTextContent("₹01 of 2 entered");
     fireEvent.change(screen.getByLabelText("Item 2 actual incurred cost"), { target: { value: "1.123" } });
     expect(screen.getByText("Check entered costs")).toBeInTheDocument();
   });
   it("reorders retained rows without moving IDs and supports new rows", async () => {
     const event = eventFixture(); event.items.push({ id: "item-2", name: "Second", expected_cost: null, actual_cost: null, position: 1 });
     const { save } = mount(event);
-    fireEvent.click(screen.getByRole("button", { name: "Move item 2 up" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Reorder item 2" }), { key: "ArrowUp" });
     fireEvent.click(screen.getByRole("button", { name: "Save event" })); await screen.findByText("Saved detail");
     expect(save.mock.calls[0][0].items.map((i: { id: string }) => i.id)).toEqual(["item-2", "item-1"]);
+  });
+  it("groups costs in lakhs at rest, shows plain digits while editing, and saves numbers", async () => {
+    const { save } = mount(eventFixture());
+    const actual = screen.getByLabelText("Item 1 actual incurred cost");
+    expect(screen.getByLabelText("Item 1 expected cost")).toHaveValue("8,000.25");
+    fireEvent.focus(actual);
+    fireEvent.change(actual, { target: { value: "2,03,500" } });
+    expect(actual).toHaveValue("203500");
+    fireEvent.blur(actual);
+    expect(actual).toHaveValue("2,03,500");
+    fireEvent.click(screen.getByRole("button", { name: "Save event" })); await screen.findByText("Saved detail");
+    expect(save.mock.calls[0][0].items[0].actual_cost).toBe(203500);
+  });
+  it("reorders by dragging the grip and ignores a cancelled drag", () => {
+    const event = eventFixture();
+    for (const n of [2, 3]) event.items.push({ id: `item-${n}`, name: `Item ${n}`, expected_cost: null, actual_cost: null, position: n - 1 });
+    mount(event);
+    const rows = screen.getAllByRole("group", { name: /^Cost item/ });
+    rows.forEach((row, i) => { row.getBoundingClientRect = () => ({ top: i * 50, height: 50 }) as DOMRect; row.scrollIntoView = vi.fn(); });
+    const names = () => screen.getAllByLabelText(/^Item \d name$/).map(i => (i as HTMLInputElement).value);
+    const grip = screen.getByRole("button", { name: "Reorder item 1" });
+    grip.setPointerCapture = vi.fn();
+    fireEvent.pointerDown(grip, { button: 0, clientY: 25 });
+    fireEvent.pointerMove(grip, { clientY: 140 });
+    expect(rows[2]).toHaveClass("drop-after");
+    fireEvent.pointerCancel(grip);
+    expect(names()).toEqual(["Service bill", "Item 2", "Item 3"]);
+    fireEvent.pointerDown(grip, { button: 0, clientY: 25 });
+    fireEvent.pointerUp(grip, { clientY: 140 });
+    expect(names()).toEqual(["Item 2", "Item 3", "Service bill"]);
   });
   it("keeps draft and original version after a conflict until explicit reload", async () => {
     const save = vi.fn().mockRejectedValue(new EventsApiError("changed", 409));

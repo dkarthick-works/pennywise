@@ -81,7 +81,7 @@ for (const viewport of [{ name: "desktop", width: 1440, height: 1000 }, { name: 
     await page.getByRole("button", { name: "Record costs", exact: true }).click();
     await expect(page.getByLabel("Item 1 actual incurred cost", { exact: true })).toBeFocused();
     await page.getByLabel("Item 1 actual incurred cost", { exact: true }).fill("0");
-    await expect(page.getByText("₹0 · 1/1 entered")).toBeVisible();
+    await expect(page.locator(".event-draft-totals dd").last()).toHaveText("₹0");
     await page.getByRole("button", { name: "Save costs", exact: true }).click();
     await expect(page).toHaveURL(/\/events\/event-1$/);
     await page.getByRole("button", { name: "Complete event", exact: true }).click();
@@ -109,8 +109,12 @@ for (const viewport of [{ name: "desktop", width: 1440, height: 1000 }, { name: 
     expect(financialWrites).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-    const card = page.getByRole("link", { name: "Vehicle service", exact: true });
-    await card.getByText("Budget result", { exact: true }).click();
+    const card = page.getByRole("listitem").filter({ hasText: "Vehicle service" });
+    await card.getByRole("link", { name: "Record costs", exact: true }).click();
+    await expect(page).toHaveURL(/\/events\/event-1\/edit\?focus=costs$/);
+    await page.goBack();
+    // force: the stretched name link intentionally covers the card text.
+    await card.getByText("Budget result", { exact: true }).click({ force: true });
     await expect(page).toHaveURL(/\/events\/event-1$/);
     await page.getByRole("link", { name: /Back to events/ }).click();
     await expect(page).toHaveURL(/\/events\?status=all$/);
