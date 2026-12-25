@@ -201,7 +201,9 @@ describe("Reserves page", () => {
 
     await user.click(screen.getByRole("button", { name: "Add money" }));
     await user.type(screen.getByLabelText("Description"), "RSU vest");
-    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-09-18" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Date / }));
+    fireEvent.input(screen.getByRole("textbox", { name: "Date" }), { target: { value: "2026-09-18" } });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
     fireEvent.change(screen.getByLabelText("Reserve 1"), { target: { value: "ceremony" } });
     await user.type(screen.getByLabelText("Amount"), "100000");
     await user.click(screen.getByRole("button", { name: "Add allocation" }));
@@ -232,7 +234,9 @@ describe("Reserves page", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Description is required");
 
     await user.type(screen.getByLabelText("Description"), "Bonus");
-    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-09-18" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Date / }));
+    fireEvent.input(screen.getByRole("textbox", { name: "Date" }), { target: { value: "2026-09-18" } });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
     await user.type(screen.getByLabelText("Amount"), "1.001");
     await user.click(screen.getByRole("button", { name: "Save deposit" }));
     expect(screen.getByRole("alert")).toHaveTextContent("no more than two decimal places");

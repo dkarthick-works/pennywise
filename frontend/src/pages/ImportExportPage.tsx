@@ -27,6 +27,7 @@ import {
 } from "../lib/import";
 import { invalidateImportCaches } from "../lib/monthCaches";
 import type { ChitTransferArchive, LentTransferArchive, Section, TxnKind } from "../types";
+import { DateField } from "../components/ui/DateField";
 
 const SECTIONS: Section[] = ["essential", "flexible", "daily", "income"];
 const KINDS: TxnKind[] = ["cash", "credit"];
@@ -402,12 +403,12 @@ export function ImportExportPage() {
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, marginTop: 20 }}>
           <div className="field">
-            <label>From</label>
-            <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <label htmlFor="export-from">From</label>
+            <DateField id="export-from" label="From" value={from} onChange={setFrom} />
           </div>
           <div className="field">
-            <label>To</label>
-            <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            <label htmlFor="export-to">To</label>
+            <DateField id="export-to" label="To" value={to} onChange={setTo} />
           </div>
         </div>
 

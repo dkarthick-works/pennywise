@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Reserve, ReserveIncomeTransferInput } from "../../types";
 import { currentDate } from "../../lib/dates";
 import { money2 } from "../../lib/money";
+import { DateField } from "../ui/DateField";
 
 export function ReserveIncomeTransferForm({ reserves, initialReserveId, onCancel, onSave, submitting }: { reserves: Reserve[]; initialReserveId?: string; onCancel: () => void; onSave: (input: ReserveIncomeTransferInput) => Promise<unknown>; submitting: boolean }) {
   const initialReserve = reserves.find((reserve) => reserve.id === initialReserveId) ?? reserves[0];
@@ -25,7 +26,7 @@ export function ReserveIncomeTransferForm({ reserves, initialReserveId, onCancel
     <div className="reserve-spending-fields">
       <div><label htmlFor="income-transfer-reserve">Reserve</label><select id="income-transfer-reserve" className="input" value={reserveId} onChange={(event) => { const id = event.target.value; setReserveId(id); const reserve = reserves.find((item) => item.id === id); if (reserve) setDescription(`From ${reserve.name}`); }}>{reserves.map((reserve) => <option key={reserve.id} value={reserve.id}>{reserve.name}</option>)}</select></div>
       <div><label htmlFor="income-transfer-amount">Amount</label><input id="income-transfer-amount" className="input" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} /></div>
-      <div><label htmlFor="income-transfer-date">Date</label><input id="income-transfer-date" className="input" type="date" value={date} onChange={(event) => setDate(event.target.value)} /></div>
+      <div><label htmlFor="income-transfer-date">Date</label><DateField id="income-transfer-date" label="Date" value={date} onChange={setDate} /></div>
       <div><label htmlFor="income-transfer-description">Description</label><input id="income-transfer-description" className="input" autoFocus value={description} onChange={(event) => setDescription(event.target.value)} /></div>
       <div><label htmlFor="income-transfer-note">Note (optional)</label><input id="income-transfer-note" className="input" value={note} onChange={(event) => setNote(event.target.value)} /></div>
     </div>

@@ -7,6 +7,7 @@ import type { EventItemDraft } from "../../lib/events";
 import { money2 } from "../../lib/money";
 import { eventAccountingNote } from "./EventSummary";
 import { IconArrowD, IconArrowU, IconPlus, IconTrash } from "../ui/Icons";
+import { DateField } from "../ui/DateField";
 
 interface Props {
   event?: PlannedEventDetail;
@@ -107,7 +108,7 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
         {!costMode && <>
           <div className="event-meta-grid">
             <div className="field"><label htmlFor="event-name">Event name</label><input id="event-name" className="input" placeholder="e.g. Vehicle service" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} required maxLength={200} autoFocus /></div>
-            <div className="field"><label htmlFor="event-date">Target date (optional)</label><div className="event-actions"><input id="event-date" className="input" type="date" value={draft.date} onChange={e => setDraft({ ...draft, date: e.target.value })} />{draft.date && <button type="button" className="btn btn-ghost" onClick={() => setDraft({ ...draft, date: "" })}>Clear date</button>}</div></div>
+            <div className="field"><label htmlFor="event-date">Target date (optional)</label><DateField id="event-date" label="Target date (optional)" bias="future" optional value={draft.date} onChange={date => setDraft(d => ({ ...d, date }))} /></div>
           </div>
           <details className="event-disclosure">
             <summary>Notes and settings</summary>

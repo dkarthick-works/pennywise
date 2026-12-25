@@ -15,7 +15,6 @@
 .subscription-fields .field { min-width: 0; margin: 0; }
 .subscription-fields .stat-lbl { display: block; margin-bottom: 6px; }
 .subscription-fields .input, .subscription-fields .seg { height: 44px; font-family: inherit; }
-.subscription-fields input[type="date"] { min-width: 0; }
 .subscription-fields .input::placeholder { color: var(--ink-2); }
 .subscription-fields .seg { display: flex; }
 .subscription-fields .seg button { flex: 1; white-space: nowrap; }

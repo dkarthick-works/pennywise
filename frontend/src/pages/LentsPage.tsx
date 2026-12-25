@@ -6,6 +6,7 @@ import { IconPlus, IconX } from "../components/ui/Icons";
 import { prettyDate } from "../lib/dates";
 import { inr } from "../lib/money";
 import type { LentInput, LentListStatus } from "../types";
+import { DateField } from "../components/ui/DateField";
 
 function todayISO(): string {
   const now = new Date();
@@ -150,22 +151,22 @@ export function LentsPage() {
               </div>
               <div className="field" style={{ marginBottom: 0 }}>
                 <label htmlFor="lent-on">Lent on</label>
-                <input
+                <DateField
                   id="lent-on"
-                  className="input"
-                  type="date"
+                  label="Lent on"
                   value={form.lent_on}
-                  onChange={(e) => setForm({ ...form, lent_on: e.target.value })}
+                  onChange={(lent_on) => setForm((prev) => ({ ...prev, lent_on }))}
                 />
               </div>
               <div className="field" style={{ marginBottom: 0 }}>
                 <label htmlFor="lent-due">Due on (optional)</label>
-                <input
+                <DateField
                   id="lent-due"
-                  className="input"
-                  type="date"
+                  label="Due on (optional)"
+                  bias="future"
+                  optional
                   value={form.due_on ?? ""}
-                  onChange={(e) => setForm({ ...form, due_on: e.target.value })}
+                  onChange={(due_on) => setForm((prev) => ({ ...prev, due_on }))}
                 />
               </div>
               <div className="field" style={{ marginBottom: 0, gridColumn: "1 / -1" }}>

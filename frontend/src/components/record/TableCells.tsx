@@ -17,6 +17,7 @@ import {
   POSITIVE_AMOUNT_MESSAGE,
   type ParsedAmount,
 } from "../../lib/parseAmount";
+import { DateField } from "../ui/DateField";
 import type {
   TransactionNameSuggestion,
   TransactionNameSuggestionSection,
@@ -131,23 +132,9 @@ export function AmountInput({
 }
 
 // ─── Date ─────────────────────────────────────────────────────────────────
-// Saves on blur so partial manual edits don't fire requests.
 
 export function DateCell({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [local, setLocal] = useState(value ?? "");
-
-  useEffect(() => setLocal(value ?? ""), [value]);
-
-  return (
-    <input
-      type="date"
-      className="cell-input num"
-      value={local}
-      onChange={(e) => setLocal(e.target.value)}
-      onBlur={() => { if (local !== value) onChange(local); }}
-      style={{ color: local ? "var(--ink)" : "var(--ink-3)", minWidth: 142 }}
-    />
-  );
+  return <DateField cell label="Date" value={value} onChange={onChange} />;
 }
 
 // ─── Plain category input (Essential / Flexible rows) ─────────────────────

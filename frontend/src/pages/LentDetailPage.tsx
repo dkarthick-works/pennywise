@@ -13,6 +13,7 @@ import { IconChevL } from "../components/ui/Icons";
 import { prettyDate } from "../lib/dates";
 import { inr } from "../lib/money";
 import type { LentInput, LentRepayment, RepaymentInput } from "../types";
+import { DateField } from "../components/ui/DateField";
 
 function todayISO(): string {
   const now = new Date();
@@ -235,22 +236,22 @@ export function LentDetailPage() {
             </div>
             <div className="field" style={{ marginBottom: 0 }}>
               <label htmlFor="edit-lent-on">Lent on</label>
-              <input
+              <DateField
                 id="edit-lent-on"
-                className="input"
-                type="date"
+                label="Lent on"
                 value={edit.lent_on}
-                onChange={(e) => setEdit({ ...edit, lent_on: e.target.value })}
+                onChange={(lent_on) => setEdit((prev) => prev && ({ ...prev, lent_on }))}
               />
             </div>
             <div className="field" style={{ marginBottom: 0 }}>
               <label htmlFor="edit-due">Due on (optional)</label>
-              <input
+              <DateField
                 id="edit-due"
-                className="input"
-                type="date"
+                label="Due on (optional)"
+                bias="future"
+                optional
                 value={edit.due_on ?? ""}
-                onChange={(e) => setEdit({ ...edit, due_on: e.target.value })}
+                onChange={(due_on) => setEdit((prev) => prev && ({ ...prev, due_on }))}
               />
             </div>
             <div className="field" style={{ marginBottom: 0, gridColumn: "1 / -1" }}>
@@ -314,7 +315,7 @@ export function LentDetailPage() {
                   return (
                     <tr key={r.id}>
                       <td colSpan={4} style={{ padding: 14 }}>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(172px, 1fr))", gap: 10 }}>
                           <div className="field" style={{ marginBottom: 0 }}>
                             <label>Amount</label>
                             <input
@@ -330,12 +331,12 @@ export function LentDetailPage() {
                             />
                           </div>
                           <div className="field" style={{ marginBottom: 0 }}>
-                            <label>Repaid on</label>
-                            <input
-                              className="input"
-                              type="date"
+                            <label htmlFor="edit-repaid-on">Repaid on</label>
+                            <DateField
+                              id="edit-repaid-on"
+                              label="Repaid on"
                               value={editRep.repaid_on}
-                              onChange={(e) => setEditRep({ ...editRep, repaid_on: e.target.value })}
+                              onChange={(repaid_on) => setEditRep((prev) => ({ ...prev, repaid_on }))}
                             />
                           </div>
                           <div className="field" style={{ marginBottom: 0 }}>
@@ -449,12 +450,11 @@ export function LentDetailPage() {
               </div>
               <div className="field" style={{ marginBottom: 0 }}>
                 <label htmlFor="repay-on">Repaid on</label>
-                <input
+                <DateField
                   id="repay-on"
-                  className="input"
-                  type="date"
+                  label="Repaid on"
                   value={repay.repaid_on}
-                  onChange={(e) => setRepay({ ...repay, repaid_on: e.target.value })}
+                  onChange={(repaid_on) => setRepay((prev) => ({ ...prev, repaid_on }))}
                 />
               </div>
               <div className="field" style={{ marginBottom: 0 }}>

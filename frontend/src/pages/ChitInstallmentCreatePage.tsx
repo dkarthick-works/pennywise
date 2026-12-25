@@ -5,6 +5,7 @@ import { createChitInstallment, getChit } from "../api/chits";
 import { IconChevL } from "../components/ui/Icons";
 import { todayISO, validateInstallmentForm } from "../lib/chits";
 import type { ChitInstallmentInput } from "../types";
+import { DateField } from "../components/ui/DateField";
 
 function invalidateChit(qc: ReturnType<typeof useQueryClient>, id: string) {
   qc.invalidateQueries({ queryKey: ["chits"] });
@@ -111,15 +112,14 @@ export function ChitInstallmentCreatePage() {
           </p>
         ) : (
           <form onSubmit={submit}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(172px, 1fr))", gap: 12 }}>
               <div className="field" style={{ marginBottom: 0 }}>
                 <label htmlFor="inst-paid-on">Paid on</label>
-                <input
+                <DateField
                   id="inst-paid-on"
-                  className="input"
-                  type="date"
+                  label="Paid on"
                   value={form.paid_on}
-                  onChange={(e) => setForm({ ...form, paid_on: e.target.value })}
+                  onChange={(paid_on) => setForm((prev) => ({ ...prev, paid_on }))}
                 />
               </div>
               <div className="field" style={{ marginBottom: 0 }}>

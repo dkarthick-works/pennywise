@@ -213,7 +213,9 @@ describe("RecordPage income activity", () => {
     fireEvent.click(await screen.findByText("Income"));
     await user.click(await screen.findByRole("button", { name: "Send to reserves" }));
     await user.type(screen.getByLabelText("Description"), "Bonus");
-    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-08-20" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Date / }));
+    fireEvent.input(screen.getByRole("textbox", { name: "Date" }), { target: { value: "2026-08-20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
     await user.type(screen.getByLabelText("Amount"), "1000");
     await user.click(screen.getByRole("button", { name: "Save deposit" }));
 

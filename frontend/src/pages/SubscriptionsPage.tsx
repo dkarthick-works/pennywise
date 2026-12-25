@@ -11,6 +11,7 @@ import { monthKey, prettyDate, shiftDateToMonth, shiftMonth } from "../lib/dates
 import { money2 } from "../lib/money";
 import { invalidateAllTransactionCaches } from "../lib/monthCaches";
 import "./subscriptions.css";
+import { DateField } from "../components/ui/DateField";
 
 const scheduleKey = ["subscriptions"] as const;
 const viewKey = "pennywise.subscriptionView";
@@ -94,6 +95,8 @@ function SubscriptionForm({ today, subscription, onClose, notice, setNotice }: {
       onSubmit={event => {
         event.preventDefault();
         if (change.isPending || confirmStop) return;
+        // The status line already says which date is needed.
+        if (!monthly && (!renewal || renewal < earliest)) return document.getElementById(id + "renewal")?.focus();
         const details = { name: name.trim(), amount: Number(amount), kind };
         change.mutate(frequency === "monthly"
           ? { ...details, frequency, due_day: Number(day) }
@@ -139,8 +142,8 @@ function SubscriptionForm({ today, subscription, onClose, notice, setNotice }: {
                   </select>
                 </> : <>
                   <label htmlFor={id + "renewal"}>Next renewal</label>
-                  <input id={id + "renewal"} className="input" type="date" required min={earliest} max="9999-12-31"
-                    value={renewal} onChange={e => { setRenewal(e.target.value); setNotice(""); }} />
+                  <DateField id={id + "renewal"} label="Next renewal" bias="future"
+                    value={renewal} onChange={date => { setRenewal(date); setNotice(""); }} />
                 </>}
               </div>
               <div className="field">

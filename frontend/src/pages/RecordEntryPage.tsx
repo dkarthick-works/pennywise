@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { openMonth, createTxn, updateTxn, deleteTxn } from "../api/ledger";
-import { monthCode, shiftMonth, monthLabel, monthKey, defaultDraftDate, shiftDateToMonth, prettyDate } from "../lib/dates";
+import { monthCode, shiftMonth, monthLabel, monthKey, defaultDraftDate, shiftDateToMonth } from "../lib/dates";
 import {
   invalidateMonthCaches,
   invalidateEventCaches,
@@ -52,7 +52,6 @@ export function RecordEntryPage({
   const [category, setCategory] = useState("");
   const [amount, setAmount] = useState(0);
   const [formErr, setFormErr] = useState("");
-  const [dateUnlocked, setDateUnlocked] = useState(false);
   const [sessionTransactions, setSessionTransactions] = useState<Transaction[]>([]);
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [rowErr, setRowErr] = useState("");
@@ -366,38 +365,17 @@ export function RecordEntryPage({
                   </button>
                 </td>
                 <td>
-                  {dateUnlocked ? (
-                    <DateCell
-                      value={date}
-                      onChange={(v) => {
-                        if (monthKey(v) !== month) {
-                          setFormErr("Date must be in the selected month");
-                          return;
-                        }
-                        setFormErr("");
-                        markDateTouched(v);
-                      }}
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      className="cell-input num"
-                      disabled={pending}
-                      onClick={() => setDateUnlocked(true)}
-                      aria-label={`Date ${prettyDate(date)}. Activate to edit.`}
-                      style={{
-                        textAlign: "left",
-                        background: "transparent",
-                        border: "none",
-                        cursor: pending ? "default" : "pointer",
-                        color: "var(--ink)",
-                        width: "100%",
-                      }}
-                    >
-                      {prettyDate(date)}
-                      <span className="muted" style={{ marginLeft: 6, fontSize: 11 }}>sticky</span>
-                    </button>
-                  )}
+                  <DateCell
+                    value={date}
+                    onChange={(v) => {
+                      if (monthKey(v) !== month) {
+                        setFormErr("Date must be in the selected month");
+                        return;
+                      }
+                      setFormErr("");
+                      markDateTouched(v);
+                    }}
+                  />
                 </td>
                 <td>
                   <div ref={nameFocusRef}>

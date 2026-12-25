@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Reserve, ReserveDepositInput, ReserveOperation } from "../../types";
 import { currentDate } from "../../lib/dates";
 import { money2 } from "../../lib/money";
+import { DateField } from "../ui/DateField";
 
 interface AllocationDraft { key: number; reserve_id: string; amount: string }
 
@@ -60,7 +61,7 @@ export function ReserveDepositForm({ reserves, onCancel, onSave, submitting, ini
   return (
     <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <div className="reserve-deposit-fields">
-        <div><label htmlFor="deposit-date">Date</label><input id="deposit-date" className="input" type="date" value={date} onChange={(event) => setDate(event.target.value)} /></div>
+        <div><label htmlFor="deposit-date">Date</label><DateField id="deposit-date" label="Date" value={date} onChange={setDate} /></div>
         <div><label htmlFor="deposit-description">Description</label><input id="deposit-description" className="input" autoFocus value={description} onChange={(event) => setDescription(event.target.value)} /></div>
         <div><label htmlFor="deposit-note">Note (optional)</label><input id="deposit-note" className="input" value={note} onChange={(event) => setNote(event.target.value)} /></div>
       </div>
