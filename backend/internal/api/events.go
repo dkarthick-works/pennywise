@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -109,31 +110,21 @@ func (s *Server) handleConvertEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	added := 0
 	for i, item := range items {
-		if !item.ActualCost.Valid || numericPaise(item.ActualCost).Sign() == 0 {
+		if !eventItemPayable(item) {
 			continue
 		}
 		if !item.TxnDate.Valid {
 			writeErr(w, http.StatusBadRequest, fmt.Sprintf("item %d (%s) needs a date before it can be added to transactions", i+1, item.Name))
 			return
 		}
-		created, err := q.InsertTransaction(ctx, db.InsertTransactionParams{
-			UserID: uid, Section: db.SectionDaily, Category: eventTransactionName(event.Name, item.Name),
-			Amount: item.ActualCost, TxnDate: item.TxnDate, Kind: db.TxnKindCash,
-		})
-		if err != nil {
-			eventError(w, err)
-			return
-		}
-		if err = q.LinkEventItemTransaction(ctx, db.LinkEventItemTransactionParams{
-			ID: item.ID, TransactionID: pgtype.UUID{Bytes: created.ID, Valid: true},
-		}); err != nil {
-			eventError(w, err)
-			return
-		}
 		added++
 	}
 	if added == 0 {
 		writeErr(w, http.StatusBadRequest, "event has no costs above zero to add")
+		return
+	}
+	if err = syncEventTransactions(ctx, q, event, items); err != nil {
+		eventError(w, err)
 		return
 	}
 	event, err = q.MarkEventConverted(ctx, db.MarkEventConvertedParams{ID: id, UserID: uid})
@@ -151,6 +142,41 @@ func (s *Server) handleConvertEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, eventDetail(event, items))
+}
+
+// eventItemPayable reports whether a line should have a transaction. Zero means nothing was owed.
+func eventItemPayable(i db.EventItem) bool {
+	return i.ActualCost.Valid && numericPaise(i.ActualCost).Sign() > 0
+}
+
+// syncEventTransactions makes each line's transaction match the line: created,
+// updated, or removed as needed. Payable lines must already have a date.
+func syncEventTransactions(ctx context.Context, q *db.Queries, e db.Event, items []db.EventItem) error {
+	for _, i := range items {
+		name := eventTransactionName(e.Name, i.Name)
+		var err error
+		switch payable := eventItemPayable(i); {
+		case payable && i.TransactionID.Valid:
+			err = q.UpdateEventItemTransaction(ctx, db.UpdateEventItemTransactionParams{
+				ID: i.TransactionID.Bytes, UserID: e.UserID, Category: name, Amount: i.ActualCost, TxnDate: i.TxnDate,
+			})
+		case payable:
+			var created db.Transaction
+			created, err = q.InsertTransaction(ctx, db.InsertTransactionParams{
+				UserID: e.UserID, Section: db.SectionDaily, Category: name,
+				Amount: i.ActualCost, TxnDate: i.TxnDate, Kind: db.TxnKindCash,
+			})
+			if err == nil {
+				err = q.LinkEventItemTransaction(ctx, db.LinkEventItemTransactionParams{ID: i.ID, TransactionID: pgtype.UUID{Bytes: created.ID, Valid: true}})
+			}
+		case i.TransactionID.Valid:
+			err = q.DeleteTransaction(ctx, db.DeleteTransactionParams{ID: i.TransactionID.Bytes, UserID: e.UserID})
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Server) saveEvent(w http.ResponseWriter, r *http.Request, update bool) {
@@ -210,6 +236,10 @@ func (s *Server) saveEvent(w http.ResponseWriter, r *http.Request, update bool) 
 				retained = append(retained, i.ID)
 			}
 		}
+		if err = q.DeleteRemovedEventItemTransactions(ctx, db.DeleteRemovedEventItemTransactionsParams{EventID: id, UserID: p.UserID, RetainedIds: retained}); err != nil {
+			eventError(w, err)
+			return
+		}
 		if err = q.DeleteMissingEventItems(ctx, db.DeleteMissingEventItemsParams{EventID: id, RetainedIds: retained}); err != nil {
 			eventError(w, err)
 			return
@@ -236,6 +266,15 @@ func (s *Server) saveEvent(w http.ResponseWriter, r *http.Request, update bool) 
 	if err != nil {
 		eventError(w, err)
 		return
+	}
+	if e.ConvertedAt.Valid {
+		if err = syncEventTransactions(ctx, q, e, saved); err == nil {
+			saved, err = q.ListEventItems(ctx, db.ListEventItemsParams{ID: e.ID, UserID: p.UserID})
+		}
+		if err != nil {
+			eventError(w, err)
+			return
+		}
 	}
 	if err = tx.Commit(ctx); err != nil {
 		eventError(w, err)
@@ -300,6 +339,11 @@ func (s *Server) handleDeleteEvent(w http.ResponseWriter, r *http.Request) {
 			eventError(w, err)
 			return
 		}
+	}
+	// Kept transactions become ordinary, editable ones.
+	if err = q.UnlinkEventItemTransactions(ctx, id); err != nil {
+		eventError(w, err)
+		return
 	}
 	if err = q.SoftDeleteEvent(ctx, db.SoftDeleteEventParams{ID: id, UserID: userID(r)}); err == nil {
 		err = tx.Commit(ctx)

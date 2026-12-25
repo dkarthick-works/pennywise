@@ -12,8 +12,9 @@ type TransactionDTO struct {
 	Date           string   `json:"date"`
 	Kind           string   `json:"kind"`
 	SubscriptionID string   `json:"subscription_id,omitempty"`
-	Settles        []string `json:"settles,omitempty"` // settlement rows: linked credit ids
-	Settled        bool     `json:"settled"`           // credit rows: cleared by a settlement
+	EventID        string   `json:"event_id,omitempty"` // read-only here: edited through this event
+	Settles        []string `json:"settles,omitempty"`  // settlement rows: linked credit ids
+	Settled        bool     `json:"settled"`            // credit rows: cleared by a settlement
 }
 
 func txnToDTO(t db.Transaction) TransactionDTO {

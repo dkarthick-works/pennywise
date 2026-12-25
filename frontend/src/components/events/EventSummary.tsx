@@ -6,6 +6,7 @@ import { prettyDate } from "../../lib/dates";
 import { IconCalendar, IconCheck, IconChevR } from "../ui/Icons";
 
 export const eventAccountingNote = "Saving costs here does not change your cash flow.";
+export const eventSyncNote = "Saving also updates this event’s transactions.";
 export function EventStatusChip({ status }: { status: EventStatus }) {
   return <span className={`chip event-status-${status}`}>{status === "completed" && <IconCheck size={12} />}<span>{eventStatusLabel[status]}</span></span>;
 }

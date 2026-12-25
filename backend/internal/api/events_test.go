@@ -222,6 +222,80 @@ func TestCompletedEventConversion(t *testing.T) {
 	}
 }
 
+func TestConvertedEventStaysInSync(t *testing.T) {
+	s, pool, token, uid := setupCategoryAPITest(t)
+	defer pool.Close()
+	ctx := context.Background()
+	line := func(name string, cost any, date any) map[string]any {
+		return map[string]any{"name": name, "expected_cost": nil, "actual_cost": cost, "date": date}
+	}
+	d := decodeEvent(t, eventRequest(t, s, token, "POST", "/api/events", map[string]any{"name": "Goa", "status": "completed", "items": []any{
+		line("Flight", 8000, "2026-08-31"), line("Hotel", 6000, "2026-09-02"), line("Taxi", 0, "2026-09-02"), line("Food", 500, "2026-09-03"),
+	}}, 0), 201)
+	path := "/api/events/" + d.ID.String()
+	d = decodeEvent(t, eventRequest(t, s, token, "POST", path+"/convert-transaction", map[string]any{"version": d.Version}, 0), 200)
+	put := func(edit func(body map[string]any, items []map[string]any)) {
+		t.Helper()
+		body := eventPut(d)
+		edit(body, body["items"].([]map[string]any))
+		d = decodeEvent(t, eventRequest(t, s, token, "PUT", path, body, 0), 200)
+	}
+	check := func(want ...string) {
+		t.Helper()
+		var got []string
+		if err := pool.QueryRow(ctx, "SELECT array_agg(concat_ws('|',category,amount,txn_date) ORDER BY txn_date,category) FROM transactions WHERE user_id=$1", uid).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Join(got, "\n") != strings.Join(want, "\n") {
+			t.Fatalf("got %q\nwant %q", got, want)
+		}
+	}
+	flight := *(*d.Items)[0].TransactionID
+	var before, after time.Time
+	if err := pool.QueryRow(ctx, "SELECT updated_at FROM transactions WHERE id=$1", flight).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	// Edit a line, clear one cost, fill a zero one, and add another.
+	put(func(body map[string]any, items []map[string]any) {
+		items[1]["name"], items[1]["actual_cost"], items[1]["date"] = "Resort", 6500, "2026-10-01"
+		items[2]["actual_cost"] = 300
+		items[3]["actual_cost"], items[3]["date"] = nil, nil
+		body["status"] = "in_progress"
+		body["items"] = append(items, line("Gifts", 200, "2026-10-02"))
+	})
+	check("Goa: Flight|8000.00|2026-08-31", "Goa: Taxi|300.00|2026-09-02", "Goa: Resort|6500.00|2026-10-01", "Goa: Gifts|200.00|2026-10-02")
+	if err := pool.QueryRow(ctx, "SELECT updated_at FROM transactions WHERE id=$1", flight).Scan(&after); err != nil || !after.Equal(before) {
+		t.Fatalf("unchanged transaction was touched: %v %v %v", before, after, err)
+	}
+	if items := *d.Items; items[3].TransactionID != nil || items[4].TransactionID == nil || *items[0].TransactionID != flight {
+		t.Fatalf("links: %+v", items)
+	}
+	// Remove lines and rename the event.
+	put(func(body map[string]any, items []map[string]any) {
+		body["name"], body["items"] = "Goa trip", items[:2]
+	})
+	check("Goa trip: Flight|8000.00|2026-08-31", "Goa trip: Resort|6500.00|2026-10-01")
+
+	// Locked in Transactions, and marked with the event it came from.
+	for _, method := range []string{"PATCH", "DELETE"} {
+		if w := apiRequest(t, s, token, method, "/api/transactions/"+flight, map[string]any{"amount": 1}); w.Code != 409 {
+			t.Fatalf("%s status %d: %s", method, w.Code, w.Body.String())
+		}
+	}
+	for _, query := range []string{"month=2026-08", "year=2026"} {
+		if w := apiRequest(t, s, token, "GET", "/api/transactions?"+query, nil); !strings.Contains(w.Body.String(), `"event_id":"`+d.ID.String()+`"`) {
+			t.Fatalf("%s has no event id: %s", query, w.Body.String())
+		}
+	}
+	// Keeping the transactions when the event goes unlocks them.
+	if w := eventRequest(t, s, token, "DELETE", path+"?delete_transaction=false", nil, d.Version); w.Code != 204 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	if w := apiRequest(t, s, token, "PATCH", "/api/transactions/"+flight, map[string]any{"amount": 1}); w.Code != 200 {
+		t.Fatalf("kept transaction still locked: %d %s", w.Code, w.Body.String())
+	}
+}
+
 func TestConvertedEventDeletionChoices(t *testing.T) {
 	s, pool, token, uid := setupCategoryAPITest(t)
 	defer pool.Close()

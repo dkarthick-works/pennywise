@@ -26,6 +26,13 @@ describe("event mutation caches", () => {
     expect(qc.getQueryData(eventKeys.detail(event.id))).toEqual(event);
     expect(spy.mock.calls.map(c => c[0]?.queryKey)).toEqual([eventKeys.lists, eventKeys.suggestions]);
   });
+  it("refreshes transactions when a converted event is edited", async () => {
+    const { qc, wrapper } = setup(); const spy = vi.spyOn(qc, "invalidateQueries");
+    const event = eventFixture({ converted_at: "2026-09-10T00:00:00Z" }); vi.mocked(api.updateEvent).mockResolvedValue(event);
+    const { result } = renderHook(useEventMutations, { wrapper });
+    await act(async () => { await result.current.update.mutateAsync({ id: event.id, body: savedEventInput(event) }); });
+    expect(spy.mock.calls.map(c => c[0]?.queryKey)).toContainEqual(["txns"]);
+  });
   it("removes deleted details and preserves quoted-version input", async () => {
     const { qc, wrapper } = setup(); const event = eventFixture(); qc.setQueryData(eventKeys.detail(event.id), event);
     vi.mocked(api.deleteEvent).mockResolvedValue(undefined);

@@ -6,7 +6,7 @@ import type { EventStatus } from "../api/events";
 import { useEvent, useEventMutations } from "../hooks/useEvents";
 import { eventKeys } from "../lib/eventQueryKeys";
 import { eventsReturnPath, savedEventInput } from "../lib/events";
-import { EventStatusChip, EventSummary } from "../components/events/EventSummary";
+import { EventStatusChip, EventSummary, eventAccountingNote, eventSyncNote } from "../components/events/EventSummary";
 import { prettyDate } from "../lib/dates";
 import { money2 } from "../lib/money";
 import { DateField } from "../components/ui/DateField";
@@ -129,7 +129,7 @@ function EventWorkspace({ id }: { id: string }) {
       <EventSummary summary={event.summary} />
       <section className="card card-pad" aria-labelledby="event-cost-heading">
         <div className="event-panel-head">
-          <div><h2 className="card-h" id="event-cost-heading">Costs</h2><p className="muted">Saving costs here does not change your cash flow.</p></div>
+          <div><h2 className="card-h" id="event-cost-heading">Costs</h2><p className="muted">{event.converted_at ? eventSyncNote : eventAccountingNote}</p></div>
           <button className={canConvert ? "btn btn-soft" : "btn btn-primary"} disabled={blocked} onClick={() => navigate(`${editPath}?focus=costs`, { state: location.state })}>{event.items.length ? "Record costs" : "Add costs"}</button>
         </div>
         {!event.items.length ? <p className="event-empty-line">Nothing to track yet. Add a cost as soon as you have an estimate or a bill.</p> : <table className="event-detail-items" aria-label="Cost items">
@@ -146,7 +146,7 @@ function EventWorkspace({ id }: { id: string }) {
       <section className="card card-pad" aria-labelledby="event-transactions-heading">
         <div className="event-panel-head">
           <div><h2 className="card-h" id="event-transactions-heading">Transactions</h2>
-            <p className="muted">{event.converted_at ? "Each cost was added as its own cash transaction. Changes to event costs do not update them." : event.converted_transaction_id ? "A cash transaction was added. Changes to event costs do not update that transaction." : event.status === "completed" && !canConvert ? "There are no costs above zero to add." : "You can add each cost of the completed event as its own cash expense. Skip this if you already recorded the payments in Transactions."}</p>
+            <p className="muted">{event.converted_at ? "Each cost is its own cash transaction. Edit them from this event and they stay up to date." : event.converted_transaction_id ? "A cash transaction was added. Changes to event costs do not update that transaction." : event.status === "completed" && !canConvert ? "There are no costs above zero to add." : "You can add each cost of the completed event as its own cash expense. Skip this if you already recorded the payments in Transactions."}</p>
           </div>
           {converted ? <Link className="btn btn-soft" to="/record">Go to Transactions</Link> : canConvert ?
             panel !== "convert" && <button className="btn btn-primary" disabled={blocked} onClick={() => openPanel("convert")}>Add to Transactions</button> :

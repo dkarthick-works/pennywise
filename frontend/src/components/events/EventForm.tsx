@@ -6,7 +6,7 @@ import { eventAmount, eventDraft, eventStatuses, eventStatusLabel, newEventItem,
 import type { EventItemDraft } from "../../lib/events";
 import { money2 } from "../../lib/money";
 import { formatIndianAmount } from "../../lib/parseAmount";
-import { eventAccountingNote } from "./EventSummary";
+import { eventAccountingNote, eventSyncNote } from "./EventSummary";
 import { IconGrip, IconPlus, IconTrash } from "../ui/Icons";
 import { DateField } from "../ui/DateField";
 
@@ -95,7 +95,7 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
     return drag.to < drag.from ? " drop-before" : " drop-after";
   }
   function remove(item: EventItemDraft) {
-    if (item.id && !window.confirm(`Remove “${item.name}”? Saving removes this item and its costs; item history cannot be restored.`)) return;
+    if (item.id && !window.confirm(`Remove “${item.name}”? Saving removes this item${base?.converted_at ? ", its costs, and its transaction" : " and its costs"}; item history cannot be restored.`)) return;
     setDraft(d => ({ ...d, items: d.items.filter(i => i.key !== item.key) }));
   }
   async function submit(e: React.FormEvent) {
@@ -143,7 +143,7 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
           </details>
         </>}
         <div className="event-editor-heading"><h2 className="card-h">Cost items</h2><p className="muted">Include unpaid bills in actual costs. Leave unknown costs blank; use 0 if nothing was owed. Each actual cost needs a date.</p></div>
-        {costMode && <p className="muted">{eventAccountingNote}</p>}
+        {base?.converted_at ? <p className="muted">{eventSyncNote}</p> : costMode && <p className="muted">{eventAccountingNote}</p>}
         <div className="event-items-editor" ref={rowsRef}>
           {draft.items.map((item, index) => <fieldset className={`event-item-row${dragClass(index)}`} style={drag?.from === index ? { transform: `translateY(${drag.dy}px)` } : undefined} aria-label={`Cost item ${index + 1}`} key={item.key}>
             <button type="button" className="btn btn-ghost event-item-grip" aria-label={`Reorder item ${index + 1}`} title="Drag to reorder, or press ↑ / ↓" disabled={draft.items.length < 2}

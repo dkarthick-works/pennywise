@@ -116,6 +116,7 @@ func (s *Server) handleOpenMonth(w http.ResponseWriter, r *http.Request) {
 	for _, t := range txns {
 		dto := txnToDTO(t.Transaction)
 		dto.SubscriptionID = t.SubscriptionID
+		dto.EventID = t.EventID
 		out = append(out, dto)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{

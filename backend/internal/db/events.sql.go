@@ -83,6 +83,23 @@ func (q *Queries) DeleteMissingEventItems(ctx context.Context, arg DeleteMissing
 	return err
 }
 
+const deleteRemovedEventItemTransactions = `-- name: DeleteRemovedEventItemTransactions :exec
+DELETE FROM transactions t USING event_items i
+WHERE i.event_id=$1 AND t.id=i.transaction_id AND t.user_id=$2 AND NOT (i.id=ANY($3::uuid[]))
+`
+
+type DeleteRemovedEventItemTransactionsParams struct {
+	EventID     uuid.UUID   `json:"event_id"`
+	UserID      uuid.UUID   `json:"user_id"`
+	RetainedIds []uuid.UUID `json:"retained_ids"`
+}
+
+// Transactions of lines about to be dropped from the event.
+func (q *Queries) DeleteRemovedEventItemTransactions(ctx context.Context, arg DeleteRemovedEventItemTransactionsParams) error {
+	_, err := q.db.Exec(ctx, deleteRemovedEventItemTransactions, arg.EventID, arg.UserID, arg.RetainedIds)
+	return err
+}
+
 const getEvent = `-- name: GetEvent :one
 SELECT id, user_id, name, note, target_date, status, suggestions_enabled, version, created_at, updated_at, deleted_at, converted_transaction_id, converted_at FROM events WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL
 `
@@ -111,6 +128,22 @@ func (q *Queries) GetEvent(ctx context.Context, arg GetEventParams) (Event, erro
 		&i.ConvertedAt,
 	)
 	return i, err
+}
+
+const isEventTransaction = `-- name: IsEventTransaction :one
+SELECT EXISTS(SELECT 1 FROM event_items i JOIN events e ON e.id=i.event_id WHERE i.transaction_id=$2::uuid AND e.user_id=$1)
+`
+
+type IsEventTransactionParams struct {
+	UserID        uuid.UUID `json:"user_id"`
+	TransactionID uuid.UUID `json:"transaction_id"`
+}
+
+func (q *Queries) IsEventTransaction(ctx context.Context, arg IsEventTransactionParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isEventTransaction, arg.UserID, arg.TransactionID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const linkEventItemTransaction = `-- name: LinkEventItemTransaction :exec
@@ -372,6 +405,15 @@ func (q *Queries) SoftDeleteEvent(ctx context.Context, arg SoftDeleteEventParams
 	return err
 }
 
+const unlinkEventItemTransactions = `-- name: UnlinkEventItemTransactions :exec
+UPDATE event_items SET transaction_id=NULL WHERE event_id=$1 AND transaction_id IS NOT NULL
+`
+
+func (q *Queries) UnlinkEventItemTransactions(ctx context.Context, eventID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, unlinkEventItemTransactions, eventID)
+	return err
+}
+
 const updateEvent = `-- name: UpdateEvent :one
 UPDATE events SET name=$3,note=$4,target_date=$5,status=$6,suggestions_enabled=$7,version=version+1,updated_at=now()
 WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL RETURNING id, user_id, name, note, target_date, status, suggestions_enabled, version, created_at, updated_at, deleted_at, converted_transaction_id, converted_at
@@ -414,4 +456,29 @@ func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event
 		&i.ConvertedAt,
 	)
 	return i, err
+}
+
+const updateEventItemTransaction = `-- name: UpdateEventItemTransaction :exec
+UPDATE transactions SET category=$3,amount=$4,txn_date=$5,updated_at=now()
+WHERE id=$1 AND user_id=$2 AND (category,amount,txn_date) IS DISTINCT FROM ($3,$4,$5)
+`
+
+type UpdateEventItemTransactionParams struct {
+	ID       uuid.UUID      `json:"id"`
+	UserID   uuid.UUID      `json:"user_id"`
+	Category string         `json:"category"`
+	Amount   pgtype.Numeric `json:"amount"`
+	TxnDate  pgtype.Date    `json:"txn_date"`
+}
+
+// Unchanged rows are skipped so updated_at (Record's recent order) stays put.
+func (q *Queries) UpdateEventItemTransaction(ctx context.Context, arg UpdateEventItemTransactionParams) error {
+	_, err := q.db.Exec(ctx, updateEventItemTransaction,
+		arg.ID,
+		arg.UserID,
+		arg.Category,
+		arg.Amount,
+		arg.TxnDate,
+	)
+	return err
 }

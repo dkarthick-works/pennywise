@@ -396,13 +396,18 @@ most two decimal places.
 Standalone event planning API. **Event costs are tracked separately and do not
 update cash flow. Record payments in Transactions to include them there.** Actual
 cost is cumulative cost incurred, including unpaid bills, not a payment ledger.
-Only conversion, and deletion with `delete_transaction=true`, change transactions.
+Transactions change only on conversion and afterwards.
 
 Conversion adds one daily cash transaction per line with an actual cost above zero,
 named `Event: Line`, on the line's date. It is all-or-nothing: a line without a date
 returns `400`. It sets `converted_at` on the event and `transaction_id` on each line.
 Events converted before this have one transaction for the total, in
-`converted_transaction_id`. Either kind cannot be converted again, and deleting it
+`converted_transaction_id`. Saving a converted event updates its transactions in the same request: edited lines
+change theirs, new lines add one, and removed, cleared, or zero lines delete theirs.
+Changing the status alone leaves them in place. They are read-only elsewhere: `PATCH`
+and `DELETE /api/transactions/{id}` return `409`, and month/year lists mark them with
+`event_id`. Deleting the event but keeping them makes them ordinary transactions.
+Older single-total events are not synced or locked. Either kind cannot be converted again, and deleting it
 requires `delete_transaction=true` or `false`, which applies to all its transactions.
 
 | Method | Path | Result |

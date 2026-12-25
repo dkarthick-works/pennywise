@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, Fragment } from "react";
 import type { ComponentType } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   openMonth, getSettings,
@@ -8,7 +8,7 @@ import {
 } from "../api/ledger";
 import { inr, money2 } from "../lib/money";
 import { budgetColor } from "../lib/money";
-import { monthCode, monthKey, shiftMonth, MONTH_NAMES, monthLabel, defaultDraftDate } from "../lib/dates";
+import { monthCode, monthKey, shiftMonth, MONTH_NAMES, monthLabel, defaultDraftDate, prettyDate } from "../lib/dates";
 import { settledCreditIds } from "../lib/txns";
 import {
   invalidateMonthCaches,
@@ -571,6 +571,17 @@ function DailyRow({ r, section, month, settledSet, upd, del }: {
   const [cat, setCat] = useState(r.category);
   // Sync from server if another mutation changes this row
   useEffect(() => setCat(r.category), [r.category]);
+
+  // Event costs are edited from their event, which keeps both in step.
+  if (r.event_id) return (
+    <tr>
+      <td><span className="locked-cell">{prettyDate(r.date)} {r.date.slice(0, 4)}</span></td>
+      <td><span className="locked-cell">{r.category}</span></td>
+      <td><span className="locked-cell num">{money2(r.amount)}</span></td>
+      <td><Link className="chip chip-cc" to={`/events/${r.event_id}`} aria-label={`Edit ${r.category} in its event`} title="Edit this from its event"><IconLock size={12} /> Event</Link></td>
+      <td />
+    </tr>
+  );
 
   return (
     <tr>

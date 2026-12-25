@@ -25,6 +25,22 @@ UPDATE event_items SET transaction_id=$2 WHERE id=$1;
 DELETE FROM transactions t USING event_items i
 WHERE i.event_id=$1 AND t.id=i.transaction_id AND t.user_id=$2;
 
+-- name: DeleteRemovedEventItemTransactions :exec
+-- Transactions of lines about to be dropped from the event.
+DELETE FROM transactions t USING event_items i
+WHERE i.event_id=$1 AND t.id=i.transaction_id AND t.user_id=$2 AND NOT (i.id=ANY(sqlc.arg(retained_ids)::uuid[]));
+
+-- name: UpdateEventItemTransaction :exec
+-- Unchanged rows are skipped so updated_at (Record's recent order) stays put.
+UPDATE transactions SET category=$3,amount=$4,txn_date=$5,updated_at=now()
+WHERE id=$1 AND user_id=$2 AND (category,amount,txn_date) IS DISTINCT FROM ($3,$4,$5);
+
+-- name: UnlinkEventItemTransactions :exec
+UPDATE event_items SET transaction_id=NULL WHERE event_id=$1 AND transaction_id IS NOT NULL;
+
+-- name: IsEventTransaction :one
+SELECT EXISTS(SELECT 1 FROM event_items i JOIN events e ON e.id=i.event_id WHERE i.transaction_id=sqlc.arg(transaction_id)::uuid AND e.user_id=$1);
+
 -- name: SoftDeleteEvent :exec
 UPDATE events SET deleted_at=now(),updated_at=now(),version=version+1 WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL;
 
