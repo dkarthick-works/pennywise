@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Reserve, ReserveTransferInput } from "../../types";
 import { currentDate } from "../../lib/dates";
 import { money2 } from "../../lib/money";
+import { DateField } from "../ui/DateField";
 
 export function ReserveTransferForm({ reserves, initialFromReserveId, onCancel, onSave, submitting }: {
   reserves: Reserve[];
@@ -33,7 +34,7 @@ export function ReserveTransferForm({ reserves, initialFromReserveId, onCancel, 
       <div><label htmlFor="transfer-from">From reserve</label><select id="transfer-from" className="input" value={from} onChange={(event) => setFrom(event.target.value)}>{reserves.map((reserve) => <option key={reserve.id} value={reserve.id}>{reserve.name}</option>)}</select></div>
       <div><label htmlFor="transfer-to">To reserve</label><select id="transfer-to" className="input" value={to} onChange={(event) => setTo(event.target.value)}>{reserves.map((reserve) => <option key={reserve.id} value={reserve.id}>{reserve.name}</option>)}</select></div>
       <div><label htmlFor="transfer-amount">Amount</label><input id="transfer-amount" className="input" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} /></div>
-      <div><label htmlFor="transfer-date">Date</label><input id="transfer-date" className="input" type="date" value={date} onChange={(event) => setDate(event.target.value)} /></div>
+      <div><label htmlFor="transfer-date">Date</label><DateField id="transfer-date" label="Date" value={date} onChange={setDate} /></div>
       <div><label htmlFor="transfer-note">Note (optional)</label><input id="transfer-note" className="input" value={note} onChange={(event) => setNote(event.target.value)} /></div>
     </div>
     {amountPattern.test(amount) && Number(amount) > 0 && <p className="reserve-deposit-total">Transfer: <strong className="num">{money2(Number(amount))}</strong></p>}

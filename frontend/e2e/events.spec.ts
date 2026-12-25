@@ -139,11 +139,13 @@ test("adding a transaction previews the amount and requires a separate confirmat
   await page.getByRole("button", { name: "Add to Transactions", exact: true }).click();
   const confirmation = page.getByRole("form", { name: "Add event to Transactions" });
   await expect(confirmation.getByText("₹420.50")).toBeVisible();
-  await expect(confirmation.getByLabel("Transaction date")).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+  await expect(confirmation.getByRole("button", { name: /^Transaction date/ })).toHaveText(/^\w{3}, \d{1,2} \w{3} \d{4}$/);
   await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
   expect(financialWrites).toEqual([]);
   await page.getByRole("button", { name: "Add to Transactions", exact: true }).click();
-  await confirmation.getByLabel("Transaction date").fill("2026-09-15");
+  await confirmation.getByRole("button", { name: /^Transaction date/ }).click();
+  await page.getByRole("textbox", { name: "Transaction date" }).fill("2026-09-15");
+  await page.keyboard.press("Enter");
   await confirmation.getByLabel("Section").selectOption("essential");
   const request = page.waitForRequest(r => r.url().endsWith("/convert-transaction"));
   await confirmation.getByRole("button", { name: "Add transaction", exact: true }).click();

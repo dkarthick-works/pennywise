@@ -17,6 +17,7 @@ import { prettyDate } from "../lib/dates";
 import { downloadBlob } from "../lib/export";
 import { inr } from "../lib/money";
 import type { ChitInstallmentInput, ChitStatus } from "../types";
+import { DateCell } from "../components/record/TableCells";
 
 function StatusChip({ status }: { status: ChitStatus }) {
   if (status === "completed") {
@@ -216,11 +217,9 @@ export function ChitDetailPage() {
                   {editingId === row.id ? (
                     <>
                       <td>
-                        <input
-                          className="input"
-                          type="date"
+                        <DateCell
                           value={editInst.paid_on}
-                          onChange={(e) => setEditInst({ ...editInst, paid_on: e.target.value })}
+                          onChange={(paid_on) => setEditInst((prev) => ({ ...prev, paid_on }))}
                         />
                       </td>
                       <td>

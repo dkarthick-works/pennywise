@@ -119,7 +119,7 @@ describe("RecordEntryPage", () => {
     renderEntry();
     await screen.findByRole("heading", { name: /Quick add/i });
     // prettyDate("2026-08-05") → "5 Aug"
-    expect(screen.getByRole("button", { name: /Date 5 Aug/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Date Wed, 5 Aug 2026/i })).toBeInTheDocument();
   });
 
   it("does not overwrite a user-edited date when openMonth resolves late", async () => {
@@ -136,10 +136,10 @@ describe("RecordEntryPage", () => {
     resolveOpen(openMonthPayload([existingTxn({ date: "2026-08-05" })]));
     await screen.findByRole("heading", { name: /Quick add/i });
 
-    fireEvent.click(screen.getByRole("button", { name: /Date 5 Aug/i }));
-    const dateInput = screen.getByDisplayValue("2026-08-05");
-    fireEvent.change(dateInput, { target: { value: "2026-08-02" } });
-    fireEvent.blur(dateInput);
+    fireEvent.click(screen.getByRole("button", { name: /Date Wed, 5 Aug 2026/i }));
+    const dateInput = screen.getByLabelText("Date");
+    fireEvent.input(dateInput, { target: { value: "2026-08-02" } });
+    fireEvent.keyDown(dateInput, { key: "Enter" });
 
     // Simulate a refetch arriving later with a newer max date.
     mocks.openMonth.mockResolvedValue(
@@ -149,7 +149,7 @@ describe("RecordEntryPage", () => {
     // another openMonth call path — call the effect path by resolving again
     // through a forced remount:
     // Instead, assert the displayed date stays 2 Aug after user edit.
-    expect(await screen.findByDisplayValue("2026-08-02")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Date Sun, 2 Aug 2026/ })).toBeInTheDocument();
   });
 
   it("creates a cash daily entry, prepends session log, clears name+amount", async () => {
@@ -828,9 +828,10 @@ describe("RecordEntryPage AI previews", () => {
     expect(screen.getByText("Date must be in the selected month")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Save July snack/i })).toBeDisabled();
 
-    const dateInput = screen.getByDisplayValue("2026-07-04");
-    fireEvent.change(dateInput, { target: { value: "2026-08-04" } });
-    fireEvent.blur(dateInput);
+    fireEvent.click(screen.getByRole("button", { name: /Date Sat, 4 Jul 2026/ }));
+    const dateInput = screen.getByLabelText("Date");
+    fireEvent.input(dateInput, { target: { value: "2026-08-04" } });
+    fireEvent.keyDown(dateInput, { key: "Enter" });
 
     expect(screen.queryByText("Date must be in the selected month")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Save July snack/i })).toBeEnabled();

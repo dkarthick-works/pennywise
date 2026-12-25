@@ -87,7 +87,9 @@ for (const width of [1440, 390]) {
     await frequency.selectOption("half_yearly");
     await expect(create.getByLabel("Due day")).toHaveCount(0);
     await create.getByLabel("Amount per bill").fill("1200");
-    await create.getByLabel("Next renewal").fill("2029-01-09");
+    await create.getByRole("button", { name: /^Next renewal/ }).click();
+    await page.getByRole("textbox", { name: "Next renewal" }).fill("2029-01-09");
+    await page.keyboard.press("Enter");
     await expect(create.getByRole("status")).toContainText("₹200 per month");
     await frequency.selectOption("yearly");
     await expect(create.getByRole("status")).toContainText("9 Jan 2029");
@@ -100,9 +102,11 @@ for (const width of [1440, 390]) {
     await expect(page.getByText("₹1,299", { exact: true })).toBeVisible();
     await expect(frequency).toHaveValue("monthly");
     await storage.click();
-    await expect(form.getByLabel("Next renewal")).toHaveValue("2029-01-09");
+    await expect(form.getByRole("button", { name: /^Next renewal/ })).toHaveText("Tue, 9 Jan 2029");
     await form.getByLabel("Frequency").selectOption("quarterly");
-    await form.getByLabel("Next renewal").fill("2028-05-31");
+    await form.getByRole("button", { name: /^Next renewal/ }).click();
+    await page.getByRole("textbox", { name: "Next renewal" }).fill("2028-05-31");
+    await page.keyboard.press("Enter");
     expect(await page.locator(".main").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath("frequency.png") });
     await form.getByRole("button", { name: "Save changes" }).click();

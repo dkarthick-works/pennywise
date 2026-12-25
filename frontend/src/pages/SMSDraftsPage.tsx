@@ -8,6 +8,7 @@ import {
 } from "../api/sms";
 import { invalidateAllTransactionCaches, invalidateMonthCaches, invalidateTransactionNameSuggestions } from "../lib/monthCaches";
 import "./sms-drafts.css";
+import { DateField } from "../components/ui/DateField";
 
 const warningText: Record<string, string> = {
   possible_settlement_review: "Possible card bill payment. Saving this as spending can count the purchase twice. Ignore it if you already recorded the purchase.",
@@ -107,7 +108,7 @@ function DraftReview({ draft: incomingDraft, onDone }: { draft: SMSDraft; onDone
         <legend className="sr-only">Edit {draft.category}</legend>
         <div className="sms-fields">
           <label className="sms-name" htmlFor={`${prefix}-name`}>Transaction name<input className="input" id={`${prefix}-name`} value={values.category} maxLength={200} required onChange={(e) => field("category", e.target.value)} /></label>
-          <label htmlFor={`${prefix}-date`}>Date<input className="input" id={`${prefix}-date`} type="date" value={values.date} required onChange={(e) => field("date", e.target.value)} /></label>
+          <div><label htmlFor={`${prefix}-date`}>Date</label><DateField id={`${prefix}-date`} label="Date" value={values.date} onChange={(date) => field("date", date)} /></div>
           <label htmlFor={`${prefix}-amount`}>Amount ({draft.currency})<input className="input" id={`${prefix}-amount`} inputMode="decimal" value={values.amount} required onChange={(e) => field("amount", e.target.value)} /></label>
           <label htmlFor={`${prefix}-section`}><span id={`${prefix}-section-label`}>Section</span><select className="input" aria-labelledby={`${prefix}-section-label`} id={`${prefix}-section`} value={values.section} onChange={(e) => field("section", e.target.value as SMSDraftValues["section"])}>
             <option value="">Choose a section</option><option value="daily">Daily / Running</option><option value="essential">Bare Minimum</option><option value="flexible">Subscriptions</option><option value="income">Income</option>

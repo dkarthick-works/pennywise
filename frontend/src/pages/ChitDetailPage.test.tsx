@@ -92,13 +92,13 @@ describe("ChitDetailPage", () => {
         { id: "i2", paid_on: "2027-01-10", amount: 5000, note: "" },
       ],
     }));
-    const { container } = renderDetail();
+    renderDetail();
 
     expect(await screen.findByText("10 Dec 2026")).toBeInTheDocument();
     expect(screen.getByText("10 Jan 2027")).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Edit installment" })[0]);
-    expect(container.querySelector('input[type="date"]')).toHaveValue("2026-12-10");
+    expect(screen.getByRole("button", { name: /Date Thu, 10 Dec 2026/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByText("10 Dec 2026")).toBeInTheDocument();
   });

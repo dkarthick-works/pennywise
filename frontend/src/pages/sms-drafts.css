@@ -11,6 +11,7 @@
 .sms-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .sms-fields label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .sms-fields .input { min-width: 0; width: 100%; min-height: 44px; font-variant-numeric: tabular-nums; }
+.sms-fields div > label { margin-bottom: 6px; }
 .sms-name { grid-column: 1 / -1; }
 .sms-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .sms-drafts .btn { min-height: 44px; white-space: normal; }

@@ -11,6 +11,7 @@ import { currentDate, prettyDate } from "../lib/dates";
 import { money2 } from "../lib/money";
 import type { Section } from "../types";
 import { SECTION_LABEL } from "../lib/recordLabels";
+import { DateField } from "../components/ui/DateField";
 
 const TRANSACTION_MAX = 999999999999.99;
 type ConvertSection = Exclude<Section, "income">;
@@ -163,7 +164,7 @@ function EventWorkspace({ id }: { id: string }) {
           <p className="muted">This increases spending for the month you choose and sets the event date to the transaction date.</p>
           {error && !conflict && !unavailable && <p className="err-msg" role="alert">{error}</p>}
           <fieldset disabled={blocked} className="event-fieldset event-meta-grid">
-            <div className="field"><label htmlFor="convert-date">Transaction date</label><input id="convert-date" className="input" type="date" required value={convertDate} onChange={e => setConvertDate(e.target.value)} autoFocus /></div>
+            <div className="field"><label htmlFor="convert-date">Transaction date</label><DateField id="convert-date" label="Transaction date" value={convertDate} onChange={setConvertDate} autoFocus /></div>
             <div className="field"><label htmlFor="convert-section">Section</label><select id="convert-section" className="input" value={convertSection} onChange={e => setConvertSection(e.target.value as ConvertSection)}>{CONVERT_SECTIONS.map(s => <option key={s} value={s}>{SECTION_LABEL[s]}</option>)}</select></div>
             <div className="event-actions event-span"><button type="submit" className="btn btn-primary" disabled={!convertDate}>{convert.isPending ? "Adding…" : "Add transaction"}</button><button type="button" className="btn btn-ghost" onClick={closePanel}>Cancel</button></div>
           </fieldset>
@@ -191,7 +192,7 @@ function EventWorkspace({ id }: { id: string }) {
             {error && !conflict && !unavailable && <p className="err-msg" role="alert">{error}</p>}
             <fieldset disabled={blocked} className="event-fieldset event-meta-grid">
               <div className="field"><label htmlFor="copy-name">New name (optional)</label><input id="copy-name" className="input" maxLength={200} value={copyName} onChange={e => setCopyName(e.target.value)} placeholder={`${event.name} (copy)`} autoFocus /></div>
-              <div className="field"><label htmlFor="copy-date">New date (optional)</label><input id="copy-date" className="input" type="date" value={copyDate} onChange={e => setCopyDate(e.target.value)} /></div>
+              <div className="field"><label htmlFor="copy-date">New date (optional)</label><DateField id="copy-date" label="New date (optional)" bias="future" optional value={copyDate} onChange={setCopyDate} /></div>
               <div className="event-actions event-span"><button type="submit" className="btn btn-primary">{duplicate.isPending ? "Creating copy…" : "Create copy"}</button><button type="button" className="btn btn-ghost" onClick={closePanel}>Cancel copy</button></div>
             </fieldset>
           </form>}
