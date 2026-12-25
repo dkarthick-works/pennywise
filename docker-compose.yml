@@ -5,8 +5,8 @@ services:
       dockerfile: Dockerfile
     container_name: ledger-app
     env_file: .env
-    ports:
-      - "8084:8080"
+    expose:
+      - "8080"
     restart: unless-stopped
     networks:
       - coolify
