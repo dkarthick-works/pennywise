@@ -24,7 +24,7 @@ Production builds are embedded into the Go binary (`Dockerfile` multi-stage buil
 | `/record` | Record & Expense | **Default landing page** after login (`/` redirects here) |
 | `/record/entry` | Quick add | Manual cross-section entry plus AI language parsing; section/kind cycle chips, sticky date, visit session log |
 | `/dashboard` | Dashboard | Month/year charts, hero cards, category-group spend |
-| `/transactions/search` | Search | Fuzzy name search across all months; cursor-paginated results |
+| `/transactions/search` | Search | Fuzzy name search across all months, newest first; cursor-paginated results |
 | `/dashboard/credits?month=&view=calendar\|billing` | Credit transactions | Drill-down from the Credit Card Usage hero card; month + view carried in the URL |
 | `/dashboard/groups/:groupId` | Category group | Drill-down from a category-group spend card |
 | `/subscriptions` | Subscriptions | Schedule recurring cash or credit card expenses, edit or stop recording, and see upcoming dates |
@@ -365,7 +365,7 @@ Type a transaction name (the Record **category** field) to search across **all
 months**, including settlements. Input is trimmed, capped at **100 characters**,
 and debounced (**100 ms**) before calling
 `GET /api/transactions/search` (`searchTransactions` in `src/api/ledger.ts`).
-The UI sends `q`, `limit=20`, and an opaque `cursor` for subsequent pages only
+The UI sends `q`, `limit=20`, `sort=date_desc`, and an opaque `cursor` for subsequent pages only
 (no section, kind, or date filters in the SPA yet).
 
 Results reuse `TransactionListTable` with a **year** column so cross-month hits

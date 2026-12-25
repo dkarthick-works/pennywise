@@ -307,7 +307,7 @@ export const deleteCategoryMapping = (id: string) =>
 export const searchTransactions = (q: string, signal?: AbortSignal, cursor?: string) =>
   client
     .get<TransactionSearchResponse>("/api/transactions/search", {
-      params: { q, limit: 20, cursor },
+      params: { q, limit: 20, sort: "date_desc", cursor },
       signal,
     })
     .then((r) => r.data);
