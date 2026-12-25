@@ -14,7 +14,7 @@ import (
 
 const createEvent = `-- name: CreateEvent :one
 INSERT INTO events(user_id,name,note,target_date,status,suggestions_enabled)
-VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, user_id, name, note, target_date, status, suggestions_enabled, version, created_at, updated_at, deleted_at, converted_transaction_id
+VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, user_id, name, note, target_date, status, suggestions_enabled, version, created_at, updated_at, deleted_at, converted_transaction_id, converted_at
 `
 
 type CreateEventParams struct {
@@ -49,8 +49,24 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) (Event
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.ConvertedTransactionID,
+		&i.ConvertedAt,
 	)
 	return i, err
+}
+
+const deleteEventItemTransactions = `-- name: DeleteEventItemTransactions :exec
+DELETE FROM transactions t USING event_items i
+WHERE i.event_id=$1 AND t.id=i.transaction_id AND t.user_id=$2
+`
+
+type DeleteEventItemTransactionsParams struct {
+	EventID uuid.UUID `json:"event_id"`
+	UserID  uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) DeleteEventItemTransactions(ctx context.Context, arg DeleteEventItemTransactionsParams) error {
+	_, err := q.db.Exec(ctx, deleteEventItemTransactions, arg.EventID, arg.UserID)
+	return err
 }
 
 const deleteMissingEventItems = `-- name: DeleteMissingEventItems :exec
@@ -67,8 +83,25 @@ func (q *Queries) DeleteMissingEventItems(ctx context.Context, arg DeleteMissing
 	return err
 }
 
+const deleteRemovedEventItemTransactions = `-- name: DeleteRemovedEventItemTransactions :exec
+DELETE FROM transactions t USING event_items i
+WHERE i.event_id=$1 AND t.id=i.transaction_id AND t.user_id=$2 AND NOT (i.id=ANY($3::uuid[]))
+`
+
+type DeleteRemovedEventItemTransactionsParams struct {
+	EventID     uuid.UUID   `json:"event_id"`
+	UserID      uuid.UUID   `json:"user_id"`
+	RetainedIds []uuid.UUID `json:"retained_ids"`
+}
+
+// Transactions of lines about to be dropped from the event.
+func (q *Queries) DeleteRemovedEventItemTransactions(ctx context.Context, arg DeleteRemovedEventItemTransactionsParams) error {
+	_, err := q.db.Exec(ctx, deleteRemovedEventItemTransactions, arg.EventID, arg.UserID, arg.RetainedIds)
+	return err
+}
+
 const getEvent = `-- name: GetEvent :one
-SELECT id, user_id, name, note, target_date, status, suggestions_enabled, version, created_at, updated_at, deleted_at, converted_transaction_id FROM events WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL
+SELECT id, user_id, name, note, target_date, status, suggestions_enabled, version, created_at, updated_at, deleted_at, converted_transaction_id, converted_at FROM events WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL
 `
 
 type GetEventParams struct {
@@ -92,12 +125,43 @@ func (q *Queries) GetEvent(ctx context.Context, arg GetEventParams) (Event, erro
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.ConvertedTransactionID,
+		&i.ConvertedAt,
 	)
 	return i, err
 }
 
+const isEventTransaction = `-- name: IsEventTransaction :one
+SELECT EXISTS(SELECT 1 FROM event_items i JOIN events e ON e.id=i.event_id WHERE i.transaction_id=$2::uuid AND e.user_id=$1)
+`
+
+type IsEventTransactionParams struct {
+	UserID        uuid.UUID `json:"user_id"`
+	TransactionID uuid.UUID `json:"transaction_id"`
+}
+
+func (q *Queries) IsEventTransaction(ctx context.Context, arg IsEventTransactionParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isEventTransaction, arg.UserID, arg.TransactionID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const linkEventItemTransaction = `-- name: LinkEventItemTransaction :exec
+UPDATE event_items SET transaction_id=$2 WHERE id=$1
+`
+
+type LinkEventItemTransactionParams struct {
+	ID            uuid.UUID   `json:"id"`
+	TransactionID pgtype.UUID `json:"transaction_id"`
+}
+
+func (q *Queries) LinkEventItemTransaction(ctx context.Context, arg LinkEventItemTransactionParams) error {
+	_, err := q.db.Exec(ctx, linkEventItemTransaction, arg.ID, arg.TransactionID)
+	return err
+}
+
 const listEventItems = `-- name: ListEventItems :many
-SELECT i.id, i.event_id, i.name, i.expected_cost, i.actual_cost, i.position, i.created_at, i.updated_at FROM event_items i JOIN events e ON e.id=i.event_id
+SELECT i.id, i.event_id, i.name, i.expected_cost, i.actual_cost, i.position, i.created_at, i.updated_at, i.txn_date, i.transaction_id FROM event_items i JOIN events e ON e.id=i.event_id
 WHERE e.id=$1 AND e.user_id=$2 AND e.deleted_at IS NULL ORDER BY i.position
 `
 
@@ -124,6 +188,8 @@ func (q *Queries) ListEventItems(ctx context.Context, arg ListEventItemsParams) 
 			&i.Position,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.TxnDate,
+			&i.TransactionID,
 		); err != nil {
 			return nil, err
 		}
@@ -136,7 +202,7 @@ func (q *Queries) ListEventItems(ctx context.Context, arg ListEventItemsParams) 
 }
 
 const listEvents = `-- name: ListEvents :many
-SELECT e.id, e.user_id, e.name, e.note, e.target_date, e.status, e.suggestions_enabled, e.version, e.created_at, e.updated_at, e.deleted_at, e.converted_transaction_id, COUNT(i.id)::bigint AS item_count,
+SELECT e.id, e.user_id, e.name, e.note, e.target_date, e.status, e.suggestions_enabled, e.version, e.created_at, e.updated_at, e.deleted_at, e.converted_transaction_id, e.converted_at, COUNT(i.id)::bigint AS item_count,
  COALESCE(SUM(i.expected_cost),0)::numeric AS expected_total,
  COALESCE(SUM(i.actual_cost),0)::numeric AS actual_total,
  COUNT(i.id) FILTER (WHERE i.expected_cost IS NULL)::bigint AS missing_expected_count,
@@ -176,6 +242,7 @@ type ListEventsRow struct {
 	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
 	DeletedAt              pgtype.Timestamptz `json:"deleted_at"`
 	ConvertedTransactionID pgtype.UUID        `json:"converted_transaction_id"`
+	ConvertedAt            pgtype.Timestamptz `json:"converted_at"`
 	ItemCount              int64              `json:"item_count"`
 	ExpectedTotal          pgtype.Numeric     `json:"expected_total"`
 	ActualTotal            pgtype.Numeric     `json:"actual_total"`
@@ -213,6 +280,7 @@ func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]ListE
 			&i.UpdatedAt,
 			&i.DeletedAt,
 			&i.ConvertedTransactionID,
+			&i.ConvertedAt,
 			&i.ItemCount,
 			&i.ExpectedTotal,
 			&i.ActualTotal,
@@ -230,7 +298,7 @@ func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]ListE
 }
 
 const lockEvent = `-- name: LockEvent :one
-SELECT id, user_id, name, note, target_date, status, suggestions_enabled, version, created_at, updated_at, deleted_at, converted_transaction_id FROM events WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL FOR UPDATE
+SELECT id, user_id, name, note, target_date, status, suggestions_enabled, version, created_at, updated_at, deleted_at, converted_transaction_id, converted_at FROM events WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL FOR UPDATE
 `
 
 type LockEventParams struct {
@@ -254,31 +322,25 @@ func (q *Queries) LockEvent(ctx context.Context, arg LockEventParams) (Event, er
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.ConvertedTransactionID,
+		&i.ConvertedAt,
 	)
 	return i, err
 }
 
 const markEventConverted = `-- name: MarkEventConverted :one
 UPDATE events
-SET converted_transaction_id=$3,target_date=$4,version=version+1,updated_at=now()
+SET converted_at=now(),version=version+1,updated_at=now()
 WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL
-RETURNING id, user_id, name, note, target_date, status, suggestions_enabled, version, created_at, updated_at, deleted_at, converted_transaction_id
+RETURNING id, user_id, name, note, target_date, status, suggestions_enabled, version, created_at, updated_at, deleted_at, converted_transaction_id, converted_at
 `
 
 type MarkEventConvertedParams struct {
-	ID                     uuid.UUID   `json:"id"`
-	UserID                 uuid.UUID   `json:"user_id"`
-	ConvertedTransactionID pgtype.UUID `json:"converted_transaction_id"`
-	TargetDate             pgtype.Date `json:"target_date"`
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
 }
 
 func (q *Queries) MarkEventConverted(ctx context.Context, arg MarkEventConvertedParams) (Event, error) {
-	row := q.db.QueryRow(ctx, markEventConverted,
-		arg.ID,
-		arg.UserID,
-		arg.ConvertedTransactionID,
-		arg.TargetDate,
-	)
+	row := q.db.QueryRow(ctx, markEventConverted, arg.ID, arg.UserID)
 	var i Event
 	err := row.Scan(
 		&i.ID,
@@ -293,15 +355,16 @@ func (q *Queries) MarkEventConverted(ctx context.Context, arg MarkEventConverted
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.ConvertedTransactionID,
+		&i.ConvertedAt,
 	)
 	return i, err
 }
 
 const saveEventItem = `-- name: SaveEventItem :exec
-INSERT INTO event_items(id,event_id,name,expected_cost,actual_cost,position)
-VALUES ($1,$2,$3,$4,$5,$6)
+INSERT INTO event_items(id,event_id,name,expected_cost,actual_cost,position,txn_date)
+VALUES ($1,$2,$3,$4,$5,$6,$7)
 ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,expected_cost=EXCLUDED.expected_cost,
-actual_cost=EXCLUDED.actual_cost,position=EXCLUDED.position,updated_at=now()
+actual_cost=EXCLUDED.actual_cost,position=EXCLUDED.position,txn_date=EXCLUDED.txn_date,updated_at=now()
 WHERE event_items.event_id=EXCLUDED.event_id
 `
 
@@ -312,6 +375,7 @@ type SaveEventItemParams struct {
 	ExpectedCost pgtype.Numeric `json:"expected_cost"`
 	ActualCost   pgtype.Numeric `json:"actual_cost"`
 	Position     int32          `json:"position"`
+	TxnDate      pgtype.Date    `json:"txn_date"`
 }
 
 func (q *Queries) SaveEventItem(ctx context.Context, arg SaveEventItemParams) error {
@@ -322,6 +386,7 @@ func (q *Queries) SaveEventItem(ctx context.Context, arg SaveEventItemParams) er
 		arg.ExpectedCost,
 		arg.ActualCost,
 		arg.Position,
+		arg.TxnDate,
 	)
 	return err
 }
@@ -340,9 +405,18 @@ func (q *Queries) SoftDeleteEvent(ctx context.Context, arg SoftDeleteEventParams
 	return err
 }
 
+const unlinkEventItemTransactions = `-- name: UnlinkEventItemTransactions :exec
+UPDATE event_items SET transaction_id=NULL WHERE event_id=$1 AND transaction_id IS NOT NULL
+`
+
+func (q *Queries) UnlinkEventItemTransactions(ctx context.Context, eventID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, unlinkEventItemTransactions, eventID)
+	return err
+}
+
 const updateEvent = `-- name: UpdateEvent :one
 UPDATE events SET name=$3,note=$4,target_date=$5,status=$6,suggestions_enabled=$7,version=version+1,updated_at=now()
-WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL RETURNING id, user_id, name, note, target_date, status, suggestions_enabled, version, created_at, updated_at, deleted_at, converted_transaction_id
+WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL RETURNING id, user_id, name, note, target_date, status, suggestions_enabled, version, created_at, updated_at, deleted_at, converted_transaction_id, converted_at
 `
 
 type UpdateEventParams struct {
@@ -379,6 +453,32 @@ func (q *Queries) UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.ConvertedTransactionID,
+		&i.ConvertedAt,
 	)
 	return i, err
+}
+
+const updateEventItemTransaction = `-- name: UpdateEventItemTransaction :exec
+UPDATE transactions SET category=$3,amount=$4,txn_date=$5,updated_at=now()
+WHERE id=$1 AND user_id=$2 AND (category,amount,txn_date) IS DISTINCT FROM ($3,$4,$5)
+`
+
+type UpdateEventItemTransactionParams struct {
+	ID       uuid.UUID      `json:"id"`
+	UserID   uuid.UUID      `json:"user_id"`
+	Category string         `json:"category"`
+	Amount   pgtype.Numeric `json:"amount"`
+	TxnDate  pgtype.Date    `json:"txn_date"`
+}
+
+// Unchanged rows are skipped so updated_at (Record's recent order) stays put.
+func (q *Queries) UpdateEventItemTransaction(ctx context.Context, arg UpdateEventItemTransactionParams) error {
+	_, err := q.db.Exec(ctx, updateEventItemTransaction,
+		arg.ID,
+		arg.UserID,
+		arg.Category,
+		arg.Amount,
+		arg.TxnDate,
+	)
+	return err
 }

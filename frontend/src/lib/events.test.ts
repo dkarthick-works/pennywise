@@ -13,6 +13,9 @@ describe("event form serialization", () => {
     expect(draft.items[0].actual).toBe("");
     expect(serializeEvent(draft).items[0]).toMatchObject({ actual_cost: null, expected_cost: 8000.25 });
     draft.items[0].actual = "0";
+    expect(() => serializeEvent(draft)).toThrow(/Add a date for “Service bill”/);
+    draft.items[0].date = "2026-09-08";
+    expect(serializeEvent(draft).items[0].date).toBe("2026-09-08");
     expect(serializeEvent(draft).items[0].actual_cost).toBe(0);
   });
   it.each(["-1", "1.234", "1abc", "₹30", "NaN", "Infinity", "1e2", "1,200", "1000000000000"])("rejects malformed cost %s", text => {

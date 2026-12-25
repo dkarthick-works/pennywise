@@ -1,17 +1,21 @@
 -- name: ListTransactionsByMonth :many
-SELECT sqlc.embed(t), COALESCE(p.subscription_id::text, '')::text AS subscription_id
+SELECT sqlc.embed(t), COALESCE(p.subscription_id::text, '')::text AS subscription_id,
+       COALESCE(i.event_id::text, '')::text AS event_id
 FROM transactions t
 LEFT JOIN subscription_postings p ON p.transaction_id = t.id
-WHERE t.user_id = $1 AND to_char(txn_date, 'YYYY-MM') = sqlc.arg(month)::text
-ORDER BY txn_date, created_at;
+LEFT JOIN event_items i ON i.transaction_id = t.id
+WHERE t.user_id = $1 AND to_char(t.txn_date, 'YYYY-MM') = sqlc.arg(month)::text
+ORDER BY t.txn_date, t.created_at;
 
 -- name: ListTransactionsByMonthRecent :many
 -- Record open-month UI: newest activity first. Public month list stays chronological.
-SELECT sqlc.embed(t), COALESCE(p.subscription_id::text, '')::text AS subscription_id
+SELECT sqlc.embed(t), COALESCE(p.subscription_id::text, '')::text AS subscription_id,
+       COALESCE(i.event_id::text, '')::text AS event_id
 FROM transactions t
 LEFT JOIN subscription_postings p ON p.transaction_id = t.id
-WHERE t.user_id = $1 AND to_char(txn_date, 'YYYY-MM') = sqlc.arg(month)::text
-ORDER BY updated_at DESC, txn_date DESC, id DESC;
+LEFT JOIN event_items i ON i.transaction_id = t.id
+WHERE t.user_id = $1 AND to_char(t.txn_date, 'YYYY-MM') = sqlc.arg(month)::text
+ORDER BY t.updated_at DESC, t.txn_date DESC, t.id DESC;
 
 -- name: ListTransactionsByMonthSection :many
 SELECT * FROM transactions
@@ -21,11 +25,13 @@ WHERE user_id = $1
 ORDER BY txn_date, created_at;
 
 -- name: ListTransactionsByYear :many
-SELECT sqlc.embed(t), COALESCE(p.subscription_id::text, '')::text AS subscription_id
+SELECT sqlc.embed(t), COALESCE(p.subscription_id::text, '')::text AS subscription_id,
+       COALESCE(i.event_id::text, '')::text AS event_id
 FROM transactions t
 LEFT JOIN subscription_postings p ON p.transaction_id = t.id
-WHERE t.user_id = $1 AND to_char(txn_date, 'YYYY') = sqlc.arg(year)::text
-ORDER BY txn_date, created_at;
+LEFT JOIN event_items i ON i.transaction_id = t.id
+WHERE t.user_id = $1 AND to_char(t.txn_date, 'YYYY') = sqlc.arg(year)::text
+ORDER BY t.txn_date, t.created_at;
 
 -- name: ListTransactionsByDateRange :many
 SELECT * FROM transactions

@@ -50,6 +50,7 @@ func (s *Server) handleListTransactions(w http.ResponseWriter, r *http.Request) 
 		for i, row := range rows {
 			out[i] = txnToDTO(row.Transaction)
 			out[i].SubscriptionID = row.SubscriptionID
+			out[i].EventID = row.EventID
 		}
 		if err == nil {
 			links, err = s.q.ListSettlementLinksByMonth(ctx, db.ListSettlementLinksByMonthParams{UserID: uid, Month: month})
@@ -68,6 +69,7 @@ func (s *Server) handleListTransactions(w http.ResponseWriter, r *http.Request) 
 		for i, row := range rows {
 			out[i] = txnToDTO(row.Transaction)
 			out[i].SubscriptionID = row.SubscriptionID
+			out[i].EventID = row.EventID
 		}
 		if err == nil {
 			links, err = s.q.ListSettlementLinksByYear(ctx, db.ListSettlementLinksByYearParams{UserID: uid, Year: year})
@@ -258,14 +260,32 @@ func (s *Server) handleCreateTransaction(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusCreated, dto)
 }
 
+// transactionEditable reports whether a transaction may be changed directly,
+// writing the error response when it belongs to a reserve operation or an event.
+func (s *Server) transactionEditable(w http.ResponseWriter, r *http.Request, id uuid.UUID) bool {
+	if _, err := s.q.GetGeneratedReserveTransaction(r.Context(), db.GetGeneratedReserveTransactionParams{TransactionID: id, UserID: userID(r)}); err == nil {
+		writeErr(w, http.StatusConflict, "generated reserve transactions must be changed through their reserve operation")
+		return false
+	}
+	locked, err := s.q.IsEventTransaction(r.Context(), db.IsEventTransactionParams{TransactionID: id, UserID: userID(r)})
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "could not check transaction")
+		return false
+	}
+	if locked {
+		writeErr(w, http.StatusConflict, "this transaction belongs to an event; change it from the event")
+		return false
+	}
+	return true
+}
+
 func (s *Server) handleUpdateTransaction(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if _, err := s.q.GetGeneratedReserveTransaction(r.Context(), db.GetGeneratedReserveTransactionParams{TransactionID: id, UserID: userID(r)}); err == nil {
-		writeErr(w, http.StatusConflict, "generated reserve transactions must be changed through their reserve operation")
+	if !s.transactionEditable(w, r, id) {
 		return
 	}
 	var patch txnPatchInput
@@ -380,8 +400,7 @@ func (s *Server) handleDeleteTransaction(w http.ResponseWriter, r *http.Request)
 		writeErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if _, err := s.q.GetGeneratedReserveTransaction(r.Context(), db.GetGeneratedReserveTransactionParams{TransactionID: id, UserID: userID(r)}); err == nil {
-		writeErr(w, http.StatusConflict, "generated reserve transactions must be changed through their reserve operation")
+	if !s.transactionEditable(w, r, id) {
 		return
 	}
 	if err := s.q.DeleteTransaction(r.Context(), db.DeleteTransactionParams{ID: id, UserID: userID(r)}); err != nil {

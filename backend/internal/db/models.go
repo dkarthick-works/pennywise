@@ -153,17 +153,20 @@ type Event struct {
 	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
 	DeletedAt              pgtype.Timestamptz `json:"deleted_at"`
 	ConvertedTransactionID pgtype.UUID        `json:"converted_transaction_id"`
+	ConvertedAt            pgtype.Timestamptz `json:"converted_at"`
 }
 
 type EventItem struct {
-	ID           uuid.UUID          `json:"id"`
-	EventID      uuid.UUID          `json:"event_id"`
-	Name         string             `json:"name"`
-	ExpectedCost pgtype.Numeric     `json:"expected_cost"`
-	ActualCost   pgtype.Numeric     `json:"actual_cost"`
-	Position     int32              `json:"position"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	ID            uuid.UUID          `json:"id"`
+	EventID       uuid.UUID          `json:"event_id"`
+	Name          string             `json:"name"`
+	ExpectedCost  pgtype.Numeric     `json:"expected_cost"`
+	ActualCost    pgtype.Numeric     `json:"actual_cost"`
+	Position      int32              `json:"position"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	TxnDate       pgtype.Date        `json:"txn_date"`
+	TransactionID pgtype.UUID        `json:"transaction_id"`
 }
 
 type Lent struct {

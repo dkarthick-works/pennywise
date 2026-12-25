@@ -396,7 +396,19 @@ most two decimal places.
 Standalone event planning API. **Event costs are tracked separately and do not
 update cash flow. Record payments in Transactions to include them there.** Actual
 cost is cumulative cost incurred, including unpaid bills, not a payment ledger.
-No event operation changes transactions, budgets, or the free-money formula.
+Transactions change only on conversion and afterwards.
+
+Conversion adds one daily cash transaction per line with an actual cost above zero,
+named `Event: Line`, on the line's date. It is all-or-nothing: a line without a date
+returns `400`. It sets `converted_at` on the event and `transaction_id` on each line.
+Events converted before this have one transaction for the total, in
+`converted_transaction_id`. Saving a converted event updates its transactions in the same request: edited lines
+change theirs, new lines add one, and removed, cleared, or zero lines delete theirs.
+Changing the status alone leaves them in place. They are read-only elsewhere: `PATCH`
+and `DELETE /api/transactions/{id}` return `409`, and month/year lists mark them with
+`event_id`. Deleting the event but keeping them makes them ordinary transactions.
+Older single-total events are not synced or locked. Either kind cannot be converted again, and deleting it
+requires `delete_transaction=true` or `false`, which applies to all its transactions.
 
 | Method | Path | Result |
 | --- | --- | --- |
@@ -406,6 +418,7 @@ No event operation changes transactions, budgets, or the free-money formula.
 | PUT | `/api/events/{id}` | Atomic full replacement of editable fields/items |
 | DELETE | `/api/events/{id}` | Soft delete, `204`; header `If-Match: "1"` required |
 | POST | `/api/events/{id}/duplicate` | Copy planning data, `201`; send `{}` or name/date overrides |
+| POST | `/api/events/{id}/convert-transaction` | Add each cost line of a completed event to Transactions; send `{"version":1}` |
 | GET | `/api/events/suggestions?month=YYYY-MM&timezone=Asia/Kolkata` | Current-month recommendations |
 
 All routes require authentication. Other users' and deleted events return `404`.
@@ -433,7 +446,9 @@ remain editable while preserving this invariant; reopening and clearing actuals
 can be one PUT. Dates and amounts never change status automatically.
 
 PUT requires `name`, `note`, `target_date`, `status`, `suggestions_enabled`,
-`version`, and `items`. Each item requires `name`, `expected_cost`, `actual_cost`.
+`version`, and `items`. Each item requires `name`, `expected_cost`, `actual_cost`,
+`date`. `date` (YYYY-MM-DD or null) is mandatory once `actual_cost` is set. Items saved
+before dates existed return `null` and must be given one on the next PUT.
 Include existing item IDs to retain them; omit IDs for new items. Array order sets
 position, and old items absent from the array are removed. Duplicate or foreign
 item IDs are rejected. All writes are atomic. `version` starts at 1 and increments
@@ -450,7 +465,7 @@ exceed expected cost. Invalid input returns `400`, oversized bodies `413`.
 
 Detail/create/update/duplicate responses include `id`, `name`, `note`,
 `target_date`, `status`, `suggestions_enabled`, `version`, `created_at`,
-`updated_at`, `items` (with id/name/costs/position), and a backend-computed summary:
+`updated_at`, `items` (with id/name/costs/date/position), and a backend-computed summary:
 
 ```json
 {

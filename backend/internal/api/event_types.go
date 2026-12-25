@@ -31,6 +31,7 @@ type eventItemInput struct {
 	Name         string          `json:"name"`
 	ExpectedCost json.RawMessage `json:"expected_cost"`
 	ActualCost   json.RawMessage `json:"actual_cost"`
+	Date         json.RawMessage `json:"date"`
 }
 type eventSummary struct {
 	ItemCount            int64       `json:"item_count"`
@@ -47,7 +48,10 @@ type eventItemDTO struct {
 	Name         string       `json:"name"`
 	ExpectedCost *json.Number `json:"expected_cost"`
 	ActualCost   *json.Number `json:"actual_cost"`
+	Date         *string      `json:"date"`
 	Position     int32        `json:"position"`
+	// Set once the line has been added to Transactions.
+	TransactionID *string `json:"transaction_id"`
 }
 type eventDTO struct {
 	ID                     uuid.UUID       `json:"id"`
@@ -59,7 +63,8 @@ type eventDTO struct {
 	Version                int64           `json:"version"`
 	CreatedAt              time.Time       `json:"created_at"`
 	UpdatedAt              time.Time       `json:"updated_at"`
-	ConvertedTransactionID *string         `json:"converted_transaction_id"`
+	ConvertedTransactionID *string         `json:"converted_transaction_id"` // Older events: one transaction for the total.
+	ConvertedAt            *time.Time      `json:"converted_at"`             // One transaction per line.
 	Summary                eventSummary    `json:"summary"`
 	Items                  *[]eventItemDTO `json:"items,omitempty"`
 }
@@ -107,6 +112,48 @@ func eventMoney(raw json.RawMessage) (pgtype.Numeric, error) {
 	}
 	return pgtype.Numeric{Int: new(big.Int).Set(r.Num()), Exp: -2, Valid: true}, nil
 }
+func eventDate(raw json.RawMessage, field string) (pgtype.Date, error) {
+	var d pgtype.Date
+	if len(raw) == 0 || string(raw) == "null" {
+		return d, nil
+	}
+	var s string
+	if json.Unmarshal(raw, &s) != nil {
+		return d, fmt.Errorf("invalid %s", field)
+	}
+	d, err := parseDate(s)
+	if err != nil {
+		return d, fmt.Errorf("%s must be YYYY-MM-DD or null", field)
+	}
+	return d, nil
+}
+func eventDateString(d pgtype.Date) *string {
+	if !d.Valid {
+		return nil
+	}
+	v := dateToString(d)
+	return &v
+}
+func eventUUIDString(id pgtype.UUID) *string {
+	if !id.Valid {
+		return nil
+	}
+	v := uuid.UUID(id.Bytes).String()
+	return &v
+}
+
+// eventTransactionName joins "Event: Line", shortening the event part first so
+// the line name survives the transaction name limit.
+func eventTransactionName(event, item string) string {
+	room := maxTransactionCategoryRunes - utf8.RuneCountInString(item) - 2
+	if room < 1 {
+		return item
+	}
+	if r := []rune(event); len(r) > room {
+		event = strings.TrimSpace(string(r[:room]))
+	}
+	return event + ": " + item
+}
 func numericPaise(n pgtype.Numeric) *big.Int {
 	if !n.Valid {
 		return new(big.Int)
@@ -142,13 +189,10 @@ func (s *eventSummary) complete() {
 }
 func eventBase(e db.Event) eventDTO {
 	d := eventDTO{ID: e.ID, Name: e.Name, Note: e.Note, Status: e.Status, SuggestionsEnabled: e.SuggestionsEnabled, Version: e.Version, CreatedAt: e.CreatedAt.Time, UpdatedAt: e.UpdatedAt.Time}
-	if e.TargetDate.Valid {
-		v := dateToString(e.TargetDate)
-		d.TargetDate = &v
-	}
-	if e.ConvertedTransactionID.Valid {
-		v := uuid.UUID(e.ConvertedTransactionID.Bytes).String()
-		d.ConvertedTransactionID = &v
+	d.TargetDate = eventDateString(e.TargetDate)
+	d.ConvertedTransactionID = eventUUIDString(e.ConvertedTransactionID)
+	if e.ConvertedAt.Valid {
+		d.ConvertedAt = &e.ConvertedAt.Time
 	}
 	return d
 }
@@ -157,7 +201,7 @@ func eventDetail(e db.Event, items []db.EventItem) eventDTO {
 	out := make([]eventItemDTO, 0, len(items))
 	expected, actual := new(big.Int), new(big.Int)
 	for _, i := range items {
-		out = append(out, eventItemDTO{i.ID, i.Name, eventNumber(i.ExpectedCost), eventNumber(i.ActualCost), i.Position})
+		out = append(out, eventItemDTO{i.ID, i.Name, eventNumber(i.ExpectedCost), eventNumber(i.ActualCost), eventDateString(i.TxnDate), i.Position, eventUUIDString(i.TransactionID)})
 		expected.Add(expected, numericPaise(i.ExpectedCost))
 		actual.Add(actual, numericPaise(i.ActualCost))
 		if !i.ExpectedCost.Valid {
@@ -204,15 +248,9 @@ func (in eventInput) parse(update bool) (db.CreateEventParams, []db.SaveEventIte
 	if in.SuggestionsEnabled != nil {
 		p.SuggestionsEnabled = *in.SuggestionsEnabled
 	}
-	if len(in.TargetDate) > 0 && string(in.TargetDate) != "null" {
-		var date string
-		if json.Unmarshal(in.TargetDate, &date) != nil {
-			return p, nil, errors.New("invalid target_date")
-		}
-		p.TargetDate, err = parseDate(date)
-		if err != nil {
-			return p, nil, errors.New("target_date must be YYYY-MM-DD or null")
-		}
+	p.TargetDate, err = eventDate(in.TargetDate, "target_date")
+	if err != nil {
+		return p, nil, err
 	}
 	if in.Version != nil && *in.Version < 1 {
 		return p, nil, errors.New("version must be positive")
@@ -229,8 +267,8 @@ func (in eventInput) parse(update bool) (db.CreateEventParams, []db.SaveEventIte
 			if err != nil {
 				return p, nil, fmt.Errorf("item %d: %w", index, err)
 			}
-			if update && (len(i.ExpectedCost) == 0 || len(i.ActualCost) == 0) {
-				return p, nil, errors.New("item costs must be supplied, including null")
+			if update && (len(i.ExpectedCost) == 0 || len(i.ActualCost) == 0 || len(i.Date) == 0) {
+				return p, nil, errors.New("item costs and date must be supplied, including null")
 			}
 			if i.ID != nil {
 				if !update || *i.ID == uuid.Nil || seen[*i.ID] {
@@ -246,6 +284,13 @@ func (in eventInput) parse(update bool) (db.CreateEventParams, []db.SaveEventIte
 			v.ActualCost, err = eventMoney(i.ActualCost)
 			if err != nil {
 				return p, nil, err
+			}
+			v.TxnDate, err = eventDate(i.Date, "item date")
+			if err != nil {
+				return p, nil, err
+			}
+			if v.ActualCost.Valid && !v.TxnDate.Valid {
+				return p, nil, fmt.Errorf("item %d (%s) needs a date because it has an actual cost", index+1, v.Name)
 			}
 			if p.Status == "completed" && !v.ActualCost.Valid {
 				return p, nil, errors.New("completed events require actual cost for every item")

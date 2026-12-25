@@ -17,8 +17,10 @@ export interface EventItemInput {
   name: string;
   expected_cost: number | null;
   actual_cost: number | null;
+  /** YYYY-MM-DD. Required once actual_cost is set. */
+  date: string | null;
 }
-export interface EventItemDTO extends EventItemInput { id: string; position: number }
+export interface EventItemDTO extends EventItemInput { id: string; position: number; transaction_id: string | null }
 export interface PlannedEvent {
   id: string;
   name: string;
@@ -29,7 +31,10 @@ export interface PlannedEvent {
   version: number;
   created_at: string;
   updated_at: string;
+  /** Older events: one transaction for the total. */
   converted_transaction_id: string | null;
+  /** One transaction per cost line. */
+  converted_at: string | null;
   summary: EventSummaryDTO;
 }
 export interface PlannedEventDetail extends PlannedEvent { items: EventItemDTO[] }
@@ -84,7 +89,7 @@ export const deleteEvent = (id: string, version: number, deleteTransaction?: boo
   }).then(() => undefined).catch(apiError);
 export const duplicateEvent = (id: string, body: { name?: string; target_date?: string } = {}) =>
   client.post<PlannedEventDetail>(`/api/events/${id}/duplicate`, body).then(r => r.data).catch(apiError);
-export const convertEvent = (id: string, body: { version: number; date: string; section: "essential" | "flexible" | "daily" }) =>
+export const convertEvent = (id: string, body: { version: number }) =>
   client.post<PlannedEventDetail>(`/api/events/${id}/convert-transaction`, body).then(r => r.data).catch(apiError);
 export const getEventSuggestions = (month: string, timezone: string, offset = 0, signal?: AbortSignal) =>
   client.get<EventSuggestionsPage>("/api/events/suggestions", { params: { month, timezone, limit: 5, offset }, signal }).then(r => r.data).catch(apiError);

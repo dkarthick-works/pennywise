@@ -14,9 +14,32 @@ WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL RETURNING *;
 
 -- name: MarkEventConverted :one
 UPDATE events
-SET converted_transaction_id=$3,target_date=$4,version=version+1,updated_at=now()
+SET converted_at=now(),version=version+1,updated_at=now()
 WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL
 RETURNING *;
+
+-- name: LinkEventItemTransaction :exec
+UPDATE event_items SET transaction_id=$2 WHERE id=$1;
+
+-- name: DeleteEventItemTransactions :exec
+DELETE FROM transactions t USING event_items i
+WHERE i.event_id=$1 AND t.id=i.transaction_id AND t.user_id=$2;
+
+-- name: DeleteRemovedEventItemTransactions :exec
+-- Transactions of lines about to be dropped from the event.
+DELETE FROM transactions t USING event_items i
+WHERE i.event_id=$1 AND t.id=i.transaction_id AND t.user_id=$2 AND NOT (i.id=ANY(sqlc.arg(retained_ids)::uuid[]));
+
+-- name: UpdateEventItemTransaction :exec
+-- Unchanged rows are skipped so updated_at (Record's recent order) stays put.
+UPDATE transactions SET category=$3,amount=$4,txn_date=$5,updated_at=now()
+WHERE id=$1 AND user_id=$2 AND (category,amount,txn_date) IS DISTINCT FROM ($3,$4,$5);
+
+-- name: UnlinkEventItemTransactions :exec
+UPDATE event_items SET transaction_id=NULL WHERE event_id=$1 AND transaction_id IS NOT NULL;
+
+-- name: IsEventTransaction :one
+SELECT EXISTS(SELECT 1 FROM event_items i JOIN events e ON e.id=i.event_id WHERE i.transaction_id=sqlc.arg(transaction_id)::uuid AND e.user_id=$1);
 
 -- name: SoftDeleteEvent :exec
 UPDATE events SET deleted_at=now(),updated_at=now(),version=version+1 WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL;
@@ -29,10 +52,10 @@ WHERE e.id=$1 AND e.user_id=$2 AND e.deleted_at IS NULL ORDER BY i.position;
 DELETE FROM event_items WHERE event_id=$1 AND NOT (id=ANY(sqlc.arg(retained_ids)::uuid[]));
 
 -- name: SaveEventItem :exec
-INSERT INTO event_items(id,event_id,name,expected_cost,actual_cost,position)
-VALUES ($1,$2,$3,$4,$5,$6)
+INSERT INTO event_items(id,event_id,name,expected_cost,actual_cost,position,txn_date)
+VALUES ($1,$2,$3,$4,$5,$6,$7)
 ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,expected_cost=EXCLUDED.expected_cost,
-actual_cost=EXCLUDED.actual_cost,position=EXCLUDED.position,updated_at=now()
+actual_cost=EXCLUDED.actual_cost,position=EXCLUDED.position,txn_date=EXCLUDED.txn_date,updated_at=now()
 WHERE event_items.event_id=EXCLUDED.event_id;
 
 -- name: ListEvents :many

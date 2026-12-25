@@ -6,6 +6,7 @@ import { prettyDate } from "../../lib/dates";
 import { IconCalendar, IconCheck, IconChevR } from "../ui/Icons";
 
 export const eventAccountingNote = "Saving costs here does not change your cash flow.";
+export const eventSyncNote = "Saving also updates this event’s transactions.";
 export function EventStatusChip({ status }: { status: EventStatus }) {
   return <span className={`chip event-status-${status}`}>{status === "completed" && <IconCheck size={12} />}<span>{eventStatusLabel[status]}</span></span>;
 }
@@ -37,7 +38,7 @@ export function EventListCard({ event, returnState }: { event: PlannedEvent; ret
           <h2 className="event-list-name" id={titleId}><Link to={`/events/${event.id}`} state={returnState}>{event.name}</Link></h2>
           <span className="event-list-date"><IconCalendar size={14} />{event.target_date ? `${prettyDate(event.target_date)} ${event.target_date.slice(0, 4)}` : "Date not set"}</span>
         </div>
-        <div className="event-list-states"><EventStatusChip status={event.status} />{event.converted_transaction_id && <span className="chip event-converted-chip">In transactions</span>}</div>
+        <div className="event-list-states"><EventStatusChip status={event.status} />{(event.converted_at || event.converted_transaction_id) && <span className="chip event-converted-chip">In transactions</span>}</div>
         <IconChevR size={18} />
       </div>
       <div className="event-list-foot">{summary.item_count ? <dl className="event-list-metrics">

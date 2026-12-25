@@ -30,8 +30,11 @@ type Querier interface {
 	DeleteCategoryMapping(ctx context.Context, arg DeleteCategoryMappingParams) (int64, error)
 	DeleteChit(ctx context.Context, arg DeleteChitParams) (int64, error)
 	DeleteChitInstallment(ctx context.Context, arg DeleteChitInstallmentParams) (int64, error)
+	DeleteEventItemTransactions(ctx context.Context, arg DeleteEventItemTransactionsParams) error
 	DeleteLent(ctx context.Context, arg DeleteLentParams) (int64, error)
 	DeleteMissingEventItems(ctx context.Context, arg DeleteMissingEventItemsParams) error
+	// Transactions of lines about to be dropped from the event.
+	DeleteRemovedEventItemTransactions(ctx context.Context, arg DeleteRemovedEventItemTransactionsParams) error
 	DeleteRepayment(ctx context.Context, arg DeleteRepaymentParams) (int64, error)
 	DeleteReserve(ctx context.Context, arg DeleteReserveParams) (int64, error)
 	DeleteReserveEntriesForOperation(ctx context.Context, operationID uuid.UUID) error
@@ -87,7 +90,9 @@ type Querier interface {
 	InsertSubscriptionPosting(ctx context.Context, arg InsertSubscriptionPostingParams) error
 	InsertTemplate(ctx context.Context, arg InsertTemplateParams) (Template, error)
 	InsertTransaction(ctx context.Context, arg InsertTransactionParams) (Transaction, error)
+	IsEventTransaction(ctx context.Context, arg IsEventTransactionParams) (bool, error)
 	LentTransferPreflight(ctx context.Context, userID uuid.UUID) (LentTransferPreflightRow, error)
+	LinkEventItemTransaction(ctx context.Context, arg LinkEventItemTransactionParams) error
 	// Opening a month creates amount = 0 template rows, so only non-zero rows count.
 	ListAdminUsers(ctx context.Context, arg ListAdminUsersParams) ([]ListAdminUsersRow, error)
 	ListCategoryGroups(ctx context.Context, userID uuid.UUID) ([]CategoryGroup, error)
@@ -169,6 +174,7 @@ type Querier interface {
 	// (used when editing an existing repayment so it does not count against itself).
 	SumRepaymentsForLent(ctx context.Context, arg SumRepaymentsForLentParams) (pgtype.Numeric, error)
 	SumSpendByGroupsForMonth(ctx context.Context, arg SumSpendByGroupsForMonthParams) ([]SumSpendByGroupsForMonthRow, error)
+	UnlinkEventItemTransactions(ctx context.Context, eventID uuid.UUID) error
 	UpdateCategoryGroupName(ctx context.Context, arg UpdateCategoryGroupNameParams) (CategoryGroup, error)
 	UpdateChit(ctx context.Context, arg UpdateChitParams) (Chit, error)
 	UpdateChitInstallment(ctx context.Context, arg UpdateChitInstallmentParams) (ChitInstallment, error)
@@ -179,6 +185,8 @@ type Querier interface {
 	// currency/theme update never touches this field and vice versa.
 	UpdateCreditStatementDay(ctx context.Context, arg UpdateCreditStatementDayParams) (UserSetting, error)
 	UpdateEvent(ctx context.Context, arg UpdateEventParams) (Event, error)
+	// Unchanged rows are skipped so updated_at (Record's recent order) stays put.
+	UpdateEventItemTransaction(ctx context.Context, arg UpdateEventItemTransactionParams) error
 	UpdateLent(ctx context.Context, arg UpdateLentParams) (Lent, error)
 	UpdatePreferences(ctx context.Context, arg UpdatePreferencesParams) (UserSetting, error)
 	UpdateRepayment(ctx context.Context, arg UpdateRepaymentParams) (LentRepayment, error)

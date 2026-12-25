@@ -391,6 +391,8 @@ input, button { font-family: inherit; }
   width: 100%; border: 1px solid transparent; background: transparent;
   border-radius: 7px; padding: 6px 8px; font-size: 14px; color: var(--ink); outline: none; transition: .12s;
 }
+.locked-cell { display: block; padding: 6px 8px; font-size: 13.5px; }
+.locked-cell.num { font-family: var(--mono); text-align: right; }
 .cell-input:hover { background: var(--surface-2); }
 .cell-input:focus { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .cell-input.num { font-family: var(--mono); }

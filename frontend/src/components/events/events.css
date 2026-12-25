@@ -25,7 +25,7 @@
 .event-editor-heading { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 16px; }
 .event-editor-heading:first-child { border: 0; padding: 0; margin: 0; }
 .event-items-editor { margin-top: 10px; }
-.event-item-row { display: grid; grid-template-columns: auto minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; border: 0; padding: 4px 0; margin: 0; min-width: 0; }
+.event-item-row { display: grid; grid-template-columns: auto minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 142px auto; gap: 10px; align-items: end; border: 0; padding: 4px 0; margin: 0; min-width: 0; }
 .event-item-row label { display: block; margin-bottom: 5px; color: var(--ink-2); font-size: 12px; font-weight: 650; }
 /* Plain text until hovered or focused; the underline marks it as editable. */
 .event-form .event-item-row .input { height: 42px; padding: 0; border-width: 0 0 1px; border-color: transparent; border-radius: 0; background: transparent; box-shadow: none; }
@@ -44,8 +44,8 @@
 .event-add-row:hover:not(:disabled) { color: var(--accent-ink); }
 .event-add-row:disabled { opacity: .5; cursor: not-allowed; }
 .event-draft-totals, .event-list-metrics { display: grid; gap: 10px 18px; border-top: 1px solid var(--border); padding: 10px 0 0; margin: 12px 0 0; }
-/* Totals reuse the .event-item-row columns (28px grip, 42px delete) so amounts line up. */
-.event-draft-totals { grid-template-columns: 28px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 42px; gap: 10px; margin-top: 4px; font-size: 14.5px; }
+/* Totals reuse the .event-item-row columns (28px grip, 142px date, 42px delete) so amounts line up. */
+.event-draft-totals { grid-template-columns: 28px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 142px 42px; gap: 10px; margin-top: 4px; font-size: 14.5px; }
 .event-draft-totals dl { display: contents; }
 .event-draft-totals dl > :first-child { grid-column: 3; }
 .event-total-label { grid-column: 2; font-weight: 650; }
@@ -93,6 +93,7 @@
 .event-detail-items thead th { color: var(--ink-2); font-size: 12px; font-weight: 650; }
 .event-detail-items tbody tr { border-top: 1px solid var(--border); }
 .event-detail-items tbody th { font-weight: 650; }
+.event-item-when { display: block; margin-top: 2px; color: var(--ink-2); font-size: 12px; font-weight: 400; }
 .event-empty-line { font-size: 13px; color: var(--ink-2); margin: 10px 0 0; }
 .event-note { white-space: pre-wrap; overflow-wrap: anywhere; }
 .events-page .event-danger { color: var(--neg); }
@@ -128,6 +129,7 @@
   .event-item-name { grid-column: 2 / 4; }
   .event-item-name label { display: none; }
   .event-item-name + div { grid-column: 2; }
+  .event-item-date { grid-column: 2 / 4; }
   .event-item-delete { grid-area: 1 / 4; }
   .event-draft-totals { grid-template-columns: 28px repeat(2, minmax(0, 1fr)) 42px; }
   .event-draft-totals dl > :first-child { grid-column: 2; }

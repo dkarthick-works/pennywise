@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { EventsApiError } from "../../api/events";
 import type { EventInput, EventUpdateInput, PlannedEventDetail } from "../../api/events";
@@ -6,7 +6,7 @@ import { eventAmount, eventDraft, eventStatuses, eventStatusLabel, newEventItem,
 import type { EventItemDraft } from "../../lib/events";
 import { money2 } from "../../lib/money";
 import { formatIndianAmount } from "../../lib/parseAmount";
-import { eventAccountingNote } from "./EventSummary";
+import { eventAccountingNote, eventSyncNote } from "./EventSummary";
 import { IconGrip, IconPlus, IconTrash } from "../ui/Icons";
 import { DateField } from "../ui/DateField";
 
@@ -19,9 +19,14 @@ interface Props {
 // Shows 2,03,500 at rest and plain digits while editing; the draft never holds commas.
 function CostInput({ value, onChange, ...props }: { id: string; "aria-label": string; value: string; autoFocus?: boolean; onChange: (value: string) => void }) {
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const clicked = useRef(false);
+  // Dropping the commas on focus loses the browser's Tab selection, so typing would append digits.
+  // A click keeps its cursor.
+  useLayoutEffect(() => { if (focused && !clicked.current) inputRef.current?.select(); clicked.current = false; }, [focused]);
   let shown = value;
   if (!focused) try { shown = formatIndianAmount(eventAmount(value)); } catch { /* keep invalid text visible to fix */ }
-  return <input {...props} className="input" inputMode="decimal" placeholder="Not entered" value={shown} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={e => onChange(e.target.value.replaceAll(",", ""))} />;
+  return <input {...props} ref={inputRef} onPointerDown={() => { clicked.current = !focused; }} className="input" inputMode="decimal" placeholder="Not entered" value={shown} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={e => onChange(e.target.value.replaceAll(",", ""))} />;
 }
 export function EventForm({ event, onSave, onReload, returnPath }: Props) {
   const navigate = useNavigate();
@@ -95,7 +100,7 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
     return drag.to < drag.from ? " drop-before" : " drop-after";
   }
   function remove(item: EventItemDraft) {
-    if (item.id && !window.confirm(`Remove “${item.name}”? Saving removes this item and its costs; item history cannot be restored.`)) return;
+    if (item.id && !window.confirm(`Remove “${item.name}”? Saving removes this item${base?.converted_at ? ", its costs, and its transaction" : " and its costs"}; item history cannot be restored.`)) return;
     setDraft(d => ({ ...d, items: d.items.filter(i => i.key !== item.key) }));
   }
   async function submit(e: React.FormEvent) {
@@ -142,8 +147,8 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
             <label className="event-checkbox"><input type="checkbox" checked={draft.suggestions} onChange={e => setDraft({ ...draft, suggestions: e.target.checked })} />Suggest this when it fits my free money</label>
           </details>
         </>}
-        <div className="event-editor-heading"><h2 className="card-h">Cost items</h2><p className="muted">Include unpaid bills in actual costs. Leave unknown costs blank; use 0 if nothing was owed.</p></div>
-        {costMode && <p className="muted">{eventAccountingNote}</p>}
+        <div className="event-editor-heading"><h2 className="card-h">Cost items</h2><p className="muted">Include unpaid bills in actual costs. Leave unknown costs blank; use 0 if nothing was owed. Each actual cost needs a date.</p></div>
+        {base?.converted_at ? <p className="muted">{eventSyncNote}</p> : costMode && <p className="muted">{eventAccountingNote}</p>}
         <div className="event-items-editor" ref={rowsRef}>
           {draft.items.map((item, index) => <fieldset className={`event-item-row${dragClass(index)}`} style={drag?.from === index ? { transform: `translateY(${drag.dy}px)` } : undefined} aria-label={`Cost item ${index + 1}`} key={item.key}>
             <button type="button" className="btn btn-ghost event-item-grip" aria-label={`Reorder item ${index + 1}`} title="Drag to reorder, or press ↑ / ↓" disabled={draft.items.length < 2}
@@ -156,6 +161,7 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
             <div className="event-item-name"><label htmlFor={`name-${item.key}`}>Item</label><input id={`name-${item.key}`} className="input" aria-label={`Item ${index + 1} name`} placeholder="e.g. Venue deposit" value={item.name} maxLength={200} required onChange={e => patchItem(item.key, { name: e.target.value })} /></div>
             <div><label htmlFor={`expected-${item.key}`}>Expected (₹)</label><CostInput id={`expected-${item.key}`} aria-label={`Item ${index + 1} expected cost`} value={item.expected} onChange={expected => patchItem(item.key, { expected })} /></div>
             <div><label htmlFor={`actual-${item.key}`}>Actual (₹)</label><CostInput id={`actual-${item.key}`} aria-label={`Item ${index + 1} actual incurred cost`} value={item.actual} autoFocus={costMode && item.key === firstActual?.key} onChange={actual => patchItem(item.key, { actual })} /></div>
+            <div className="event-item-date"><label htmlFor={`date-${item.key}`}>Date</label><DateField id={`date-${item.key}`} label={`Item ${index + 1} date`} optional value={item.date} onChange={date => patchItem(item.key, { date })} /></div>
             <button type="button" className="btn btn-ghost event-item-delete" aria-label={`Remove item ${index + 1}`} onClick={() => remove(item)}><IconTrash size={17} /></button>
           </fieldset>)}
           <button type="button" className="event-add-row" disabled={draft.items.length >= 500} onClick={addItem} autoFocus={costMode && !draft.items.length}><IconPlus size={17} /> Add cost item</button>

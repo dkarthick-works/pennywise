@@ -149,6 +149,21 @@ describe("RecordPage overview", () => {
   });
 });
 
+describe("RecordPage event transactions", () => {
+  it("shows event costs as read-only with a link to the event", async () => {
+    mocks.openMonth.mockResolvedValue({ ...openMonthPayload(), transactions: [
+      { id: "t1", section: "daily", category: "Goa trip: Hotel", amount: 6000, date: "2026-08-20", kind: "cash", event_id: "event-1" },
+      { id: "t2", section: "daily", category: "Tea", amount: 20, date: "2026-08-20", kind: "cash" },
+    ] });
+    renderRecord();
+    await userEvent.click(await screen.findByText("Daily / Running"));
+    const row = (await screen.findByText("Goa trip: Hotel")).closest("tr")!;
+    expect(row.querySelectorAll("input, button")).toHaveLength(0);
+    expect(screen.getByRole("link", { name: "Edit Goa trip: Hotel in its event" })).toHaveAttribute("href", "/events/event-1");
+    expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(1);
+  });
+});
+
 describe("RecordPage income activity", () => {
   const normalIncome = { id: "salary", section: "income" as const, category: "Salary", amount: 85000, date: "2026-08-10", kind: "cash" as const };
   const generatedIncome = { id: "from-reserve", section: "income" as const, category: "From General Reserve", amount: 5000, date: "2026-08-20", kind: "cash" as const };

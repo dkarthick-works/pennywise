@@ -361,11 +361,13 @@ func (q *Queries) ListTransactionsByDateRange(ctx context.Context, arg ListTrans
 }
 
 const listTransactionsByMonth = `-- name: ListTransactionsByMonth :many
-SELECT t.id, t.user_id, t.section, t.category, t.amount, t.txn_date, t.kind, t.created_at, t.updated_at, t.normalized_name, COALESCE(p.subscription_id::text, '')::text AS subscription_id
+SELECT t.id, t.user_id, t.section, t.category, t.amount, t.txn_date, t.kind, t.created_at, t.updated_at, t.normalized_name, COALESCE(p.subscription_id::text, '')::text AS subscription_id,
+       COALESCE(i.event_id::text, '')::text AS event_id
 FROM transactions t
 LEFT JOIN subscription_postings p ON p.transaction_id = t.id
-WHERE t.user_id = $1 AND to_char(txn_date, 'YYYY-MM') = $2::text
-ORDER BY txn_date, created_at
+LEFT JOIN event_items i ON i.transaction_id = t.id
+WHERE t.user_id = $1 AND to_char(t.txn_date, 'YYYY-MM') = $2::text
+ORDER BY t.txn_date, t.created_at
 `
 
 type ListTransactionsByMonthParams struct {
@@ -376,6 +378,7 @@ type ListTransactionsByMonthParams struct {
 type ListTransactionsByMonthRow struct {
 	Transaction    Transaction `json:"transaction"`
 	SubscriptionID string      `json:"subscription_id"`
+	EventID        string      `json:"event_id"`
 }
 
 func (q *Queries) ListTransactionsByMonth(ctx context.Context, arg ListTransactionsByMonthParams) ([]ListTransactionsByMonthRow, error) {
@@ -399,6 +402,7 @@ func (q *Queries) ListTransactionsByMonth(ctx context.Context, arg ListTransacti
 			&i.Transaction.UpdatedAt,
 			&i.Transaction.NormalizedName,
 			&i.SubscriptionID,
+			&i.EventID,
 		); err != nil {
 			return nil, err
 		}
@@ -411,11 +415,13 @@ func (q *Queries) ListTransactionsByMonth(ctx context.Context, arg ListTransacti
 }
 
 const listTransactionsByMonthRecent = `-- name: ListTransactionsByMonthRecent :many
-SELECT t.id, t.user_id, t.section, t.category, t.amount, t.txn_date, t.kind, t.created_at, t.updated_at, t.normalized_name, COALESCE(p.subscription_id::text, '')::text AS subscription_id
+SELECT t.id, t.user_id, t.section, t.category, t.amount, t.txn_date, t.kind, t.created_at, t.updated_at, t.normalized_name, COALESCE(p.subscription_id::text, '')::text AS subscription_id,
+       COALESCE(i.event_id::text, '')::text AS event_id
 FROM transactions t
 LEFT JOIN subscription_postings p ON p.transaction_id = t.id
-WHERE t.user_id = $1 AND to_char(txn_date, 'YYYY-MM') = $2::text
-ORDER BY updated_at DESC, txn_date DESC, id DESC
+LEFT JOIN event_items i ON i.transaction_id = t.id
+WHERE t.user_id = $1 AND to_char(t.txn_date, 'YYYY-MM') = $2::text
+ORDER BY t.updated_at DESC, t.txn_date DESC, t.id DESC
 `
 
 type ListTransactionsByMonthRecentParams struct {
@@ -426,6 +432,7 @@ type ListTransactionsByMonthRecentParams struct {
 type ListTransactionsByMonthRecentRow struct {
 	Transaction    Transaction `json:"transaction"`
 	SubscriptionID string      `json:"subscription_id"`
+	EventID        string      `json:"event_id"`
 }
 
 // Record open-month UI: newest activity first. Public month list stays chronological.
@@ -450,6 +457,7 @@ func (q *Queries) ListTransactionsByMonthRecent(ctx context.Context, arg ListTra
 			&i.Transaction.UpdatedAt,
 			&i.Transaction.NormalizedName,
 			&i.SubscriptionID,
+			&i.EventID,
 		); err != nil {
 			return nil, err
 		}
@@ -507,11 +515,13 @@ func (q *Queries) ListTransactionsByMonthSection(ctx context.Context, arg ListTr
 }
 
 const listTransactionsByYear = `-- name: ListTransactionsByYear :many
-SELECT t.id, t.user_id, t.section, t.category, t.amount, t.txn_date, t.kind, t.created_at, t.updated_at, t.normalized_name, COALESCE(p.subscription_id::text, '')::text AS subscription_id
+SELECT t.id, t.user_id, t.section, t.category, t.amount, t.txn_date, t.kind, t.created_at, t.updated_at, t.normalized_name, COALESCE(p.subscription_id::text, '')::text AS subscription_id,
+       COALESCE(i.event_id::text, '')::text AS event_id
 FROM transactions t
 LEFT JOIN subscription_postings p ON p.transaction_id = t.id
-WHERE t.user_id = $1 AND to_char(txn_date, 'YYYY') = $2::text
-ORDER BY txn_date, created_at
+LEFT JOIN event_items i ON i.transaction_id = t.id
+WHERE t.user_id = $1 AND to_char(t.txn_date, 'YYYY') = $2::text
+ORDER BY t.txn_date, t.created_at
 `
 
 type ListTransactionsByYearParams struct {
@@ -522,6 +532,7 @@ type ListTransactionsByYearParams struct {
 type ListTransactionsByYearRow struct {
 	Transaction    Transaction `json:"transaction"`
 	SubscriptionID string      `json:"subscription_id"`
+	EventID        string      `json:"event_id"`
 }
 
 func (q *Queries) ListTransactionsByYear(ctx context.Context, arg ListTransactionsByYearParams) ([]ListTransactionsByYearRow, error) {
@@ -545,6 +556,7 @@ func (q *Queries) ListTransactionsByYear(ctx context.Context, arg ListTransactio
 			&i.Transaction.UpdatedAt,
 			&i.Transaction.NormalizedName,
 			&i.SubscriptionID,
+			&i.EventID,
 		); err != nil {
 			return nil, err
 		}
