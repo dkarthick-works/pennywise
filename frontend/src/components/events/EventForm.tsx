@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { EventsApiError } from "../../api/events";
 import type { EventInput, EventUpdateInput, PlannedEventDetail } from "../../api/events";
@@ -19,9 +19,14 @@ interface Props {
 // Shows 2,03,500 at rest and plain digits while editing; the draft never holds commas.
 function CostInput({ value, onChange, ...props }: { id: string; "aria-label": string; value: string; autoFocus?: boolean; onChange: (value: string) => void }) {
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const clicked = useRef(false);
+  // Dropping the commas on focus loses the browser's Tab selection, so typing would append digits.
+  // A click keeps its cursor.
+  useLayoutEffect(() => { if (focused && !clicked.current) inputRef.current?.select(); clicked.current = false; }, [focused]);
   let shown = value;
   if (!focused) try { shown = formatIndianAmount(eventAmount(value)); } catch { /* keep invalid text visible to fix */ }
-  return <input {...props} className="input" inputMode="decimal" placeholder="Not entered" value={shown} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={e => onChange(e.target.value.replaceAll(",", ""))} />;
+  return <input {...props} ref={inputRef} onPointerDown={() => { clicked.current = !focused; }} className="input" inputMode="decimal" placeholder="Not entered" value={shown} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={e => onChange(e.target.value.replaceAll(",", ""))} />;
 }
 export function EventForm({ event, onSave, onReload, returnPath }: Props) {
   const navigate = useNavigate();

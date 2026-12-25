@@ -174,6 +174,23 @@ test("adding a transaction previews the amount and requires a separate confirmat
   expect(financialWrites).toEqual(["/api/events/event-1/convert-transaction", "/api/events/event-1?delete_transaction=false"]);
 });
 
+test("tabbing into a filled cost replaces it, clicking keeps the cursor", async ({ page }) => {
+  await mockEvents(page);
+  await page.goto("/events/new");
+  await page.getByRole("button", { name: "Add cost item" }).click();
+  const expected = page.getByLabel("Item 1 expected cost", { exact: true });
+  const actual = page.getByLabel("Item 1 actual incurred cost", { exact: true });
+  await actual.fill("6000");
+  await expected.click();
+  await expect(actual).toHaveValue("6,000");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("6500");
+  await expect(actual).toHaveValue("6500");
+  await expected.click();
+  await actual.click();
+  expect(await actual.evaluate((el: HTMLInputElement) => el.selectionStart === el.selectionEnd)).toBe(true);
+});
+
 test("a stale event draft requires explicit reload", async ({ page }) => {
   const { events } = await mockEvents(page); page.on("dialog", dialog => dialog.accept());
   await page.goto("/events/new");
