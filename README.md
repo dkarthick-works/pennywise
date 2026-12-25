@@ -45,7 +45,11 @@ The server connects to the URL you provide, **creates a `pennywise` database** i
 exist, then applies embedded migrations on every boot.
 
 ```bash
-docker compose up -d --build    # serves on host :8084 → container :8080
+# Server: no host port, the reverse proxy reaches container :8080
+docker compose up -d --build
+
+# Local: serves on http://localhost:8084
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 ```
 
 `docker-compose.yml` expects an external `coolify` network — adjust the `networks` block for
