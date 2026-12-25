@@ -396,7 +396,14 @@ most two decimal places.
 Standalone event planning API. **Event costs are tracked separately and do not
 update cash flow. Record payments in Transactions to include them there.** Actual
 cost is cumulative cost incurred, including unpaid bills, not a payment ledger.
-No event operation changes transactions, budgets, or the free-money formula.
+Only conversion, and deletion with `delete_transaction=true`, change transactions.
+
+Conversion adds one daily cash transaction per line with an actual cost above zero,
+named `Event: Line`, on the line's date. It is all-or-nothing: a line without a date
+returns `400`. It sets `converted_at` on the event and `transaction_id` on each line.
+Events converted before this have one transaction for the total, in
+`converted_transaction_id`. Either kind cannot be converted again, and deleting it
+requires `delete_transaction=true` or `false`, which applies to all its transactions.
 
 | Method | Path | Result |
 | --- | --- | --- |
@@ -406,6 +413,7 @@ No event operation changes transactions, budgets, or the free-money formula.
 | PUT | `/api/events/{id}` | Atomic full replacement of editable fields/items |
 | DELETE | `/api/events/{id}` | Soft delete, `204`; header `If-Match: "1"` required |
 | POST | `/api/events/{id}/duplicate` | Copy planning data, `201`; send `{}` or name/date overrides |
+| POST | `/api/events/{id}/convert-transaction` | Add each cost line of a completed event to Transactions; send `{"version":1}` |
 | GET | `/api/events/suggestions?month=YYYY-MM&timezone=Asia/Kolkata` | Current-month recommendations |
 
 All routes require authentication. Other users' and deleted events return `404`.

@@ -2,8 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { convertEvent, createEvent, deleteEvent, duplicateEvent, EventsApiError, getEvent, listEvents, updateEvent } from "../api/events";
 import type { EventListParams, EventUpdateInput, PlannedEventDetail } from "../api/events";
 import { eventKeys } from "../lib/eventQueryKeys";
-import { invalidateAllTransactionCaches, invalidateEventCaches, invalidateMonthCaches } from "../lib/monthCaches";
-import { monthKey } from "../lib/dates";
+import { invalidateAllTransactionCaches, invalidateEventCaches, invalidateTransactionNameSuggestions } from "../lib/monthCaches";
 
 export const retryEventRead = (count: number, error: unknown) => !(error instanceof EventsApiError && error.status === 404) && count < 2;
 export function useEvent(id: string) {
@@ -26,11 +25,12 @@ export function useEventMutations() {
   const update = useMutation({ mutationFn: ({ id, body }: { id: string; body: EventUpdateInput }) => updateEvent(id, body), retry: false, onSuccess: saved });
   const duplicate = useMutation({ mutationFn: ({ id, name, target_date }: { id: string; name?: string; target_date?: string }) => duplicateEvent(id, { ...(name ? { name } : {}), ...(target_date ? { target_date } : {}) }), retry: false, onSuccess: saved });
   const convert = useMutation({
-    mutationFn: ({ id, body }: { id: string; body: { version: number; date: string; section: "essential" | "flexible" | "daily" } }) => convertEvent(id, body),
+    mutationFn: ({ id, body }: { id: string; body: { version: number } }) => convertEvent(id, body),
     retry: false,
     onSuccess: async (event) => {
       await saved(event);
-      invalidateMonthCaches(qc, monthKey(event.target_date ?? new Date().toISOString().slice(0, 10)));
+      invalidateAllTransactionCaches(qc);
+      invalidateTransactionNameSuggestions(qc, "daily");
     },
   });
   const remove = useMutation({ mutationFn: ({ id, version, deleteTransaction }: { id: string; version: number; deleteTransaction?: boolean }) => deleteTransaction === undefined ? deleteEvent(id, version) : deleteEvent(id, version, deleteTransaction), retry: false, onSuccess: async (_, { id, deleteTransaction }) => {

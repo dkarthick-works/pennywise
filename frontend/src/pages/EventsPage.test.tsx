@@ -34,8 +34,8 @@ describe("Events list", () => {
     expect(listEvents).toHaveBeenCalledWith({ status: "planned", limit: 50, offset: 0 }, expect.any(AbortSignal));
   });
   it("marks converted events as already added to transactions", async () => {
-    vi.mocked(listEvents).mockResolvedValue({ events: [eventFixture({ converted_transaction_id: "txn-1" })], limit: 50, offset: 0, has_more: false });
+    vi.mocked(listEvents).mockResolvedValue({ events: [eventFixture({ converted_at: "2026-09-10T00:00:00Z" }), eventFixture({ id: "event-2", converted_transaction_id: "txn-1" })], limit: 50, offset: 0, has_more: false });
     mount("/events?status=completed");
-    expect(await screen.findByText("In transactions")).toBeInTheDocument();
+    expect(await screen.findAllByText("In transactions")).toHaveLength(2);
   });
 });

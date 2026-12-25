@@ -50,6 +50,8 @@ type eventItemDTO struct {
 	ActualCost   *json.Number `json:"actual_cost"`
 	Date         *string      `json:"date"`
 	Position     int32        `json:"position"`
+	// Set once the line has been added to Transactions.
+	TransactionID *string `json:"transaction_id"`
 }
 type eventDTO struct {
 	ID                     uuid.UUID       `json:"id"`
@@ -61,7 +63,8 @@ type eventDTO struct {
 	Version                int64           `json:"version"`
 	CreatedAt              time.Time       `json:"created_at"`
 	UpdatedAt              time.Time       `json:"updated_at"`
-	ConvertedTransactionID *string         `json:"converted_transaction_id"`
+	ConvertedTransactionID *string         `json:"converted_transaction_id"` // Older events: one transaction for the total.
+	ConvertedAt            *time.Time      `json:"converted_at"`             // One transaction per line.
 	Summary                eventSummary    `json:"summary"`
 	Items                  *[]eventItemDTO `json:"items,omitempty"`
 }
@@ -131,6 +134,26 @@ func eventDateString(d pgtype.Date) *string {
 	v := dateToString(d)
 	return &v
 }
+func eventUUIDString(id pgtype.UUID) *string {
+	if !id.Valid {
+		return nil
+	}
+	v := uuid.UUID(id.Bytes).String()
+	return &v
+}
+
+// eventTransactionName joins "Event: Line", shortening the event part first so
+// the line name survives the transaction name limit.
+func eventTransactionName(event, item string) string {
+	room := maxTransactionCategoryRunes - utf8.RuneCountInString(item) - 2
+	if room < 1 {
+		return item
+	}
+	if r := []rune(event); len(r) > room {
+		event = strings.TrimSpace(string(r[:room]))
+	}
+	return event + ": " + item
+}
 func numericPaise(n pgtype.Numeric) *big.Int {
 	if !n.Valid {
 		return new(big.Int)
@@ -167,9 +190,9 @@ func (s *eventSummary) complete() {
 func eventBase(e db.Event) eventDTO {
 	d := eventDTO{ID: e.ID, Name: e.Name, Note: e.Note, Status: e.Status, SuggestionsEnabled: e.SuggestionsEnabled, Version: e.Version, CreatedAt: e.CreatedAt.Time, UpdatedAt: e.UpdatedAt.Time}
 	d.TargetDate = eventDateString(e.TargetDate)
-	if e.ConvertedTransactionID.Valid {
-		v := uuid.UUID(e.ConvertedTransactionID.Bytes).String()
-		d.ConvertedTransactionID = &v
+	d.ConvertedTransactionID = eventUUIDString(e.ConvertedTransactionID)
+	if e.ConvertedAt.Valid {
+		d.ConvertedAt = &e.ConvertedAt.Time
 	}
 	return d
 }
@@ -178,7 +201,7 @@ func eventDetail(e db.Event, items []db.EventItem) eventDTO {
 	out := make([]eventItemDTO, 0, len(items))
 	expected, actual := new(big.Int), new(big.Int)
 	for _, i := range items {
-		out = append(out, eventItemDTO{i.ID, i.Name, eventNumber(i.ExpectedCost), eventNumber(i.ActualCost), eventDateString(i.TxnDate), i.Position})
+		out = append(out, eventItemDTO{i.ID, i.Name, eventNumber(i.ExpectedCost), eventNumber(i.ActualCost), eventDateString(i.TxnDate), i.Position, eventUUIDString(i.TransactionID)})
 		expected.Add(expected, numericPaise(i.ExpectedCost))
 		actual.Add(actual, numericPaise(i.ActualCost))
 		if !i.ExpectedCost.Valid {

@@ -29,15 +29,15 @@ async function mockEvents(page: Page) {
     if (request.method() === "GET") return route.fulfill({ json: old });
     if (request.method() === "DELETE") {
       expect(request.headers()["if-match"]).toBe(`"${old!.version}"`);
-      if (old!.converted_transaction_id) financialWrites.push(`${path}?delete_transaction=${url.searchParams.get("delete_transaction")}`);
+      if (old!.converted_at) financialWrites.push(`${path}?delete_transaction=${url.searchParams.get("delete_transaction")}`);
       events.delete(id); return route.fulfill({ status: 204 });
     }
     const body = request.postDataJSON();
     if (path.endsWith("/convert-transaction")) {
       expect(old!.status).toBe("completed");
-      expect(old!.converted_transaction_id).toBeNull();
+      expect(old!.converted_at).toBeNull();
       expect(body.version).toBe(old!.version);
-      const converted = { ...old!, converted_transaction_id: "txn-1", target_date: body.date, version: old!.version + 1 };
+      const converted = { ...old!, converted_at: new Date().toISOString(), version: old!.version + 1, items: old!.items.map(i => ({ ...i, transaction_id: i.actual_cost ? `txn-${i.id}` : null })) };
       financialWrites.push(path);
       events.set(id, converted);
       return route.fulfill({ json: converted });
@@ -48,12 +48,12 @@ async function mockEvents(page: Page) {
     if (copying) input = { ...old!, name: body.name || `${old!.name} (copy)`, status: "planned", target_date: body.target_date || null, items: old!.items.map(i => ({ name: i.name, expected_cost: i.expected_cost, actual_cost: null, date: null })) };
     if (input.status === "completed" && (!input.items.length || input.items.some(i => i.actual_cost === null))) return route.fulfill({ status: 400, json: { error: "completed events require actual cost for every item" } });
     const eventID = request.method() === "PUT" ? id : `event-${++sequence}`;
-    const items = input.items.map((i, position) => ({ ...i, id: i.id || `${eventID}-item-${position}`, position }));
+    const items = input.items.map((i, position) => ({ ...i, id: i.id || `${eventID}-item-${position}`, position, transaction_id: null }));
     const complete = items.length > 0 && items.every(i => i.actual_cost !== null);
     const event: PlannedEventDetail = {
       id: eventID, name: input.name, note: input.note || "", target_date: input.target_date || null, status: input.status || "planned", suggestions_enabled: input.suggestions_enabled ?? true,
       version: request.method() === "PUT" ? old!.version + 1 : 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), items,
-      converted_transaction_id: request.method() === "PUT" ? old!.converted_transaction_id : null,
+      converted_transaction_id: null, converted_at: request.method() === "PUT" ? old!.converted_at : null,
       summary: { item_count: items.length, expected_total: items.reduce((sum, i) => sum + (i.expected_cost ?? 0), 0), actual_total: items.reduce((sum, i) => sum + (i.actual_cost ?? 0), 0), missing_expected_count: items.filter(i => i.expected_cost === null).length, missing_actual_count: items.filter(i => i.actual_cost === null).length, budget_complete: items.length > 0 && items.every(i => i.expected_cost !== null), actuals_complete: complete, can_complete: complete },
     };
     events.set(eventID, event);
@@ -154,25 +154,22 @@ test("adding a transaction previews the amount and requires a separate confirmat
   await page.getByRole("button", { name: "Complete event", exact: true }).click();
   await page.getByRole("button", { name: "Add to Transactions", exact: true }).click();
   const confirmation = page.getByRole("form", { name: "Add event to Transactions" });
-  await expect(confirmation.getByText("₹420.50")).toBeVisible();
-  await expect(confirmation.getByRole("button", { name: /^Transaction date/ })).toHaveText(/^\w{3}, \d{1,2} \w{3} \d{4}$/);
+  await expect(confirmation.locator(".event-transaction-amount")).toContainText("₹420.50");
+  await expect(confirmation.getByRole("row", { name: /Holiday: Train ticket/ })).toContainText("8 Sep 2026");
+  await expect(confirmation.getByText("Luggage")).toHaveCount(0);
   await confirmation.getByRole("button", { name: "Cancel", exact: true }).click();
   expect(financialWrites).toEqual([]);
   await page.getByRole("button", { name: "Add to Transactions", exact: true }).click();
-  await confirmation.getByRole("button", { name: /^Transaction date/ }).click();
-  await page.getByRole("textbox", { name: "Transaction date" }).fill("2026-09-15");
-  await page.keyboard.press("Enter");
-  await confirmation.getByLabel("Section").selectOption("essential");
   const request = page.waitForRequest(r => r.url().endsWith("/convert-transaction"));
   await confirmation.getByRole("button", { name: "Add transaction", exact: true }).click();
-  expect((await request).postDataJSON()).toEqual({ version: 2, date: "2026-09-15", section: "essential" });
+  expect((await request).postDataJSON()).toEqual({ version: 2 });
   await expect(page.getByRole("status")).toHaveText("Transaction added.");
   await expect(page.getByRole("button", { name: "Add to Transactions", exact: true })).toHaveCount(0);
-  expect(events.get("event-1")?.converted_transaction_id).toBe("txn-1");
+  expect(events.get("event-1")?.converted_at).not.toBeNull();
   expect(financialWrites).toEqual(["/api/events/event-1/convert-transaction"]);
   await page.getByText("Manage event", { exact: true }).click();
   await page.getByRole("button", { name: "Delete event", exact: true }).click();
-  await page.getByRole("button", { name: "Delete event, keep transaction", exact: true }).click();
+  await page.getByRole("button", { name: "Delete event, keep transactions", exact: true }).click();
   await expect(page).toHaveURL(/\/events$/);
   expect(financialWrites).toEqual(["/api/events/event-1/convert-transaction", "/api/events/event-1?delete_transaction=false"]);
 });

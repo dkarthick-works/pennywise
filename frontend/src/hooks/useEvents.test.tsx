@@ -9,7 +9,7 @@ import { putMonthlyBudget } from "../api/ledger";
 import { savedEventInput } from "../lib/events";
 import { eventKeys } from "../lib/eventQueryKeys";
 import { eventFixture } from "../test/eventFixture";
-vi.mock("../api/events", async original => ({ ...await original<typeof import("../api/events")>(), createEvent: vi.fn(), updateEvent: vi.fn(), duplicateEvent: vi.fn(), deleteEvent: vi.fn() }));
+vi.mock("../api/events", async original => ({ ...await original<typeof import("../api/events")>(), createEvent: vi.fn(), updateEvent: vi.fn(), convertEvent: vi.fn(), duplicateEvent: vi.fn(), deleteEvent: vi.fn() }));
 vi.mock("../api/ledger", async original => ({ ...await original<typeof import("../api/ledger")>(), putMonthlyBudget: vi.fn() }));
 function setup() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -44,6 +44,14 @@ describe("event mutation caches", () => {
     expect(keys).toContainEqual(eventKeys.lists);
     expect(keys).toContainEqual(["txns"]);
     expect(keys).toContainEqual(["dashboard"]);
+  });
+  it("refreshes every month after converting, since lines can fall in different months", async () => {
+    const { qc, wrapper } = setup(); const event = eventFixture({ converted_at: "2026-09-10T00:00:00Z" });
+    const spy = vi.spyOn(qc, "invalidateQueries"); vi.mocked(api.convertEvent).mockResolvedValue(event);
+    const { result } = renderHook(useEventMutations, { wrapper });
+    await act(async () => { await result.current.convert.mutateAsync({ id: event.id, body: { version: 1 } }); });
+    const keys = spy.mock.calls.map(c => c[0]?.queryKey);
+    expect(keys).toContainEqual(["txns"]); expect(keys).toContainEqual(["dashboard"]);
   });
   it("budget changes invalidate event suggestions", async () => {
     const { qc, wrapper } = setup(); const spy = vi.spyOn(qc, "invalidateQueries");

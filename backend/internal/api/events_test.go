@@ -165,100 +165,102 @@ func TestEventsCRUDLifecycleDuplicationAndDeletion(t *testing.T) {
 func TestCompletedEventConversion(t *testing.T) {
 	s, pool, token, uid := setupCategoryAPITest(t)
 	defer pool.Close()
-	max := 999999999999.99
+	ctx := context.Background()
+	create := func(name, status string, items ...map[string]any) eventDTO {
+		return decodeEvent(t, eventRequest(t, s, token, "POST", "/api/events", map[string]any{"name": name, "status": status, "target_date": "2026-01-01", "items": items}, 0), 201)
+	}
+	convert := func(d eventDTO) *httptest.ResponseRecorder {
+		return eventRequest(t, s, token, "POST", "/api/events/"+d.ID.String()+"/convert-transaction", map[string]any{"version": d.Version}, 0)
+	}
+	count := func() (n int) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, "SELECT count(*) FROM transactions WHERE user_id=$1", uid).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	max := json.Number("999999999999.99")
+	trip := create("Goa trip", "completed",
+		map[string]any{"name": "Flight", "actual_cost": max, "date": "2026-08-31"},
+		map[string]any{"name": "Hotel", "actual_cost": max, "date": "2026-09-02"},
+		map[string]any{"name": "Taxi", "actual_cost": 0, "date": "2026-09-03"},
+	)
+	got := decodeEvent(t, convert(trip), 200)
+	if got.ConvertedAt == nil || got.ConvertedTransactionID != nil || *got.TargetDate != "2026-01-01" || got.Version != trip.Version+1 {
+		t.Fatalf("conversion did not stamp event: %+v", got)
+	}
+	if items := *got.Items; items[0].TransactionID == nil || items[1].TransactionID == nil || items[2].TransactionID != nil {
+		t.Fatalf("line links: %+v", items)
+	}
+	for i, want := range []string{"daily|cash|Goa trip: Flight|999999999999.99|2026-08-31", "daily|cash|Goa trip: Hotel|999999999999.99|2026-09-02"} {
+		var row string
+		if err := pool.QueryRow(ctx, "SELECT concat_ws('|',section,kind,category,amount,txn_date) FROM transactions WHERE id=$1", *(*got.Items)[i].TransactionID).Scan(&row); err != nil || row != want {
+			t.Fatalf("got %q want %q: %v", row, want, err)
+		}
+	}
+	if w := convert(got); w.Code != 409 || count() != 2 {
+		t.Fatalf("repeat conversion status %d, transactions %d", w.Code, count())
+	}
+	var page eventPage
+	if err := json.Unmarshal(eventRequest(t, s, token, "GET", "/api/events", nil, 0).Body.Bytes(), &page); err != nil || page.Events[0].ConvertedAt == nil {
+		t.Fatalf("list does not show conversion: %+v %v", page, err)
+	}
 
-	create := func(name string, items []map[string]any) eventDTO {
-		return decodeEvent(t, eventRequest(t, s, token, "POST", "/api/events", map[string]any{
-			"name": name, "items": items,
-		}, 0), 201)
+	if w := convert(create("Open", "in_progress", map[string]any{"name": "A", "actual_cost": 1, "date": "2026-09-01"})); w.Code != 400 {
+		t.Fatalf("incomplete event status %d", w.Code)
 	}
-	complete := func(d eventDTO) eventDTO {
-		body := eventPut(d)
-		body["status"] = "completed"
-		return decodeEvent(t, eventRequest(t, s, token, "PUT", "/api/events/"+d.ID.String(), body, 0), 200)
+	if w := convert(create("Free", "completed", map[string]any{"name": "A", "actual_cost": 0, "date": "2026-09-01"})); w.Code != 400 {
+		t.Fatalf("zero event status %d", w.Code)
 	}
-
-	exact := complete(create("Exact conversion", []map[string]any{
-		{"name": "Cost", "actual_cost": max, "date": "2026-09-08", "expected_cost": max},
-	}))
-	path := "/api/events/" + exact.ID.String() + "/convert-transaction"
-	if w := eventRequest(t, s, token, "POST", path, map[string]any{"version": exact.Version, "date": "2026-09-08", "section": "income"}, 0); w.Code != 400 {
-		t.Fatalf("income conversion status %d: %s", w.Code, w.Body.String())
+	// Lines saved before dates existed block conversion, and no line is added.
+	old := create("Old", "completed", map[string]any{"name": "A", "actual_cost": 1, "date": "2026-09-01"}, map[string]any{"name": "B", "actual_cost": 1, "date": "2026-09-01"})
+	if _, err := pool.Exec(ctx, "UPDATE event_items SET txn_date=NULL WHERE id=$1", (*old.Items)[1].ID); err != nil {
+		t.Fatal(err)
 	}
-	converted := decodeEvent(t, eventRequest(t, s, token, "POST", path, map[string]any{
-		"version": exact.Version, "date": "2026-09-08", "section": "daily",
-	}, 0), 200)
-	if converted.ConvertedTransactionID == nil || converted.TargetDate == nil || *converted.TargetDate != "2026-09-08" {
-		t.Fatalf("conversion did not stamp event: %+v", converted)
-	}
-	if w := eventRequest(t, s, token, "POST", path, map[string]any{
-		"version": converted.Version, "date": "2026-09-08", "section": "daily",
-	}, 0); w.Code != 409 {
-		t.Fatalf("repeat conversion status %d: %s", w.Code, w.Body.String())
-	}
-	var count int
-	if err := pool.QueryRow(context.Background(), "SELECT count(*) FROM transactions WHERE user_id=$1", uid).Scan(&count); err != nil || count != 1 {
-		t.Fatalf("transaction count %d: %v", count, err)
-	}
-
-	over := complete(create("Over conversion", []map[string]any{
-		{"name": "Cost 1", "actual_cost": max, "date": "2026-09-08", "expected_cost": max},
-		{"name": "Cost 2", "actual_cost": max, "date": "2026-09-08", "expected_cost": max},
-	}))
-	if w := eventRequest(t, s, token, "POST", "/api/events/"+over.ID.String()+"/convert-transaction", map[string]any{
-		"version": over.Version, "date": "2026-09-08", "section": "daily",
-	}, 0); w.Code != 400 || !strings.Contains(w.Body.String(), "maximum") {
-		t.Fatalf("over-limit conversion status %d: %s", w.Code, w.Body.String())
+	if w := convert(old); w.Code != 400 || !strings.Contains(w.Body.String(), "B") || count() != 2 {
+		t.Fatalf("undated status %d, transactions %d: %s", w.Code, count(), w.Body.String())
 	}
 }
 
 func TestConvertedEventDeletionChoices(t *testing.T) {
 	s, pool, token, uid := setupCategoryAPITest(t)
 	defer pool.Close()
-	createCompleted := func(name string) eventDTO {
-		d := decodeEvent(t, eventRequest(t, s, token, "POST", "/api/events", map[string]any{
-			"name": name, "items": []map[string]any{{"name": "Cost", "expected_cost": 100, "actual_cost": 100, "date": "2026-09-08"}},
-		}, 0), 201)
-		body := eventPut(d)
-		body["status"] = "completed"
-		return decodeEvent(t, eventRequest(t, s, token, "PUT", "/api/events/"+d.ID.String(), body, 0), 200)
+	ctx := context.Background()
+	create := func(name string) eventDTO {
+		item := func(n string) map[string]any {
+			return map[string]any{"name": n, "actual_cost": 100, "date": "2026-09-08"}
+		}
+		return decodeEvent(t, eventRequest(t, s, token, "POST", "/api/events", map[string]any{"name": name, "status": "completed", "items": []map[string]any{item("A"), item("B")}}, 0), 201)
 	}
 	convert := func(d eventDTO) eventDTO {
-		return decodeEvent(t, eventRequest(t, s, token, "POST", "/api/events/"+d.ID.String()+"/convert-transaction", map[string]any{
-			"version": d.Version, "date": "2026-09-10", "section": "daily",
-		}, 0), 200)
+		return decodeEvent(t, eventRequest(t, s, token, "POST", "/api/events/"+d.ID.String()+"/convert-transaction", map[string]any{"version": d.Version}, 0), 200)
 	}
+	remove := func(d eventDTO, query string, code, transactions int) {
+		t.Helper()
+		if w := eventRequest(t, s, token, "DELETE", "/api/events/"+d.ID.String()+query, nil, d.Version); w.Code != code {
+			t.Fatalf("delete %q status %d: %s", query, w.Code, w.Body.String())
+		}
+		var n int
+		if err := pool.QueryRow(ctx, "SELECT count(*) FROM transactions WHERE user_id=$1", uid).Scan(&n); err != nil || n != transactions {
+			t.Fatalf("delete %q left %d transactions, want %d: %v", query, n, transactions, err)
+		}
+	}
+	keep := convert(create("Keep"))
+	remove(keep, "", 400, 2)
+	remove(keep, "?delete_transaction=false", 204, 2)
+	remove(convert(create("Delete all")), "?delete_transaction=true", 204, 2)
 
-	keep := convert(createCompleted("Keep transaction"))
-	deletePath := "/api/events/" + keep.ID.String()
-	if w := eventRequest(t, s, token, "DELETE", deletePath, nil, keep.Version); w.Code != 400 {
-		t.Fatalf("missing deletion choice status %d: %s", w.Code, w.Body.String())
-	}
-	if w := eventRequest(t, s, token, "DELETE", deletePath+"?delete_transaction=false", nil, keep.Version); w.Code != 204 {
-		t.Fatalf("keep transaction status %d: %s", w.Code, w.Body.String())
-	}
-	var count int
-	if err := pool.QueryRow(context.Background(), "SELECT count(*) FROM transactions WHERE user_id=$1", uid).Scan(&count); err != nil || count != 1 {
-		t.Fatalf("kept transaction count %d: %v", count, err)
-	}
-	reconvert := convert(createCompleted("Reconvert"))
-	if _, err := pool.Exec(context.Background(), "DELETE FROM transactions WHERE id=$1 AND user_id=$2", reconvert.ConvertedTransactionID, uid); err != nil {
+	// Events converted earlier have one transaction for the total.
+	old := create("Old total")
+	insertTxn(t, pool, uid, "daily", "Old total", 200, "2026-09-10", "cash")
+	if _, err := pool.Exec(ctx, "UPDATE events SET converted_transaction_id=(SELECT id FROM transactions WHERE category='Old total') WHERE id=$1", old.ID); err != nil {
 		t.Fatal(err)
 	}
-	reloaded := decodeEvent(t, eventRequest(t, s, token, "GET", "/api/events/"+reconvert.ID.String(), nil, 0), 200)
-	if reloaded.ConvertedTransactionID != nil {
-		t.Fatal("transaction deletion did not clear event association")
+	if w := eventRequest(t, s, token, "POST", "/api/events/"+old.ID.String()+"/convert-transaction", map[string]any{"version": old.Version}, 0); w.Code != 409 {
+		t.Fatalf("old conversion repeated: %d", w.Code)
 	}
-	_ = convert(reloaded)
-
-	both := convert(createCompleted("Delete both"))
-	bothPath := "/api/events/" + both.ID.String()
-	if w := eventRequest(t, s, token, "DELETE", bothPath+"?delete_transaction=true", nil, both.Version); w.Code != 204 {
-		t.Fatalf("delete both status %d: %s", w.Code, w.Body.String())
-	}
-	if err := pool.QueryRow(context.Background(), "SELECT count(*) FROM transactions WHERE user_id=$1", uid).Scan(&count); err != nil || count != 2 {
-		t.Fatalf("deleted transaction count %d: %v", count, err)
-	}
+	remove(old, "", 400, 3)
+	remove(old, "?delete_transaction=true", 204, 2)
 }
 
 func TestEventSuggestions(t *testing.T) {

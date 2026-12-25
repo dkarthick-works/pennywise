@@ -14,9 +14,16 @@ WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL RETURNING *;
 
 -- name: MarkEventConverted :one
 UPDATE events
-SET converted_transaction_id=$3,target_date=$4,version=version+1,updated_at=now()
+SET converted_at=now(),version=version+1,updated_at=now()
 WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL
 RETURNING *;
+
+-- name: LinkEventItemTransaction :exec
+UPDATE event_items SET transaction_id=$2 WHERE id=$1;
+
+-- name: DeleteEventItemTransactions :exec
+DELETE FROM transactions t USING event_items i
+WHERE i.event_id=$1 AND t.id=i.transaction_id AND t.user_id=$2;
 
 -- name: SoftDeleteEvent :exec
 UPDATE events SET deleted_at=now(),updated_at=now(),version=version+1 WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL;

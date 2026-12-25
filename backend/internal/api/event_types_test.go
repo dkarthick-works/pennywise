@@ -175,3 +175,15 @@ func TestEventItemIDs(t *testing.T) {
 		t.Fatal("too many items accepted")
 	}
 }
+func TestEventTransactionName(t *testing.T) {
+	long := strings.Repeat("é", 200)
+	for _, tc := range [][3]string{
+		{"Goa trip", "Hotel", "Goa trip: Hotel"},
+		{long, "Hotel", strings.Repeat("é", 193) + ": Hotel"},
+		{"Goa trip", long, long},
+	} {
+		if got := eventTransactionName(tc[0], tc[1]); got != tc[2] {
+			t.Errorf("got %q want %q", got, tc[2])
+		}
+	}
+}

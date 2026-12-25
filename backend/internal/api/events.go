@@ -2,7 +2,7 @@ package api
 
 import (
 	"errors"
-	"math/big"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/ledger/backend/internal/db"
-	"github.com/ledger/backend/internal/money"
 )
 
 func eventError(w http.ResponseWriter, err error) {
@@ -63,11 +62,10 @@ func (s *Server) handleCreateEvent(w http.ResponseWriter, r *http.Request) { s.s
 func (s *Server) handleUpdateEvent(w http.ResponseWriter, r *http.Request) { s.saveEvent(w, r, true) }
 
 type convertEventInput struct {
-	Version int64  `json:"version"`
-	Date    string `json:"date"`
-	Section string `json:"section"`
+	Version int64 `json:"version"`
 }
 
+// handleConvertEvent adds one daily cash transaction per cost line, on that line's date.
 func (s *Server) handleConvertEvent(w http.ResponseWriter, r *http.Request) {
 	id, ok := eventID(w, r)
 	if !ok {
@@ -76,15 +74,6 @@ func (s *Server) handleConvertEvent(w http.ResponseWriter, r *http.Request) {
 	var in convertEventInput
 	if err := readJSON(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if in.Section != "essential" && in.Section != "flexible" && in.Section != "daily" {
-		writeErr(w, http.StatusBadRequest, "conversion section must be essential, flexible, or daily")
-		return
-	}
-	targetDate, err := parseDate(in.Date)
-	if err != nil {
-		writeErr(w, http.StatusBadRequest, "date must be a valid calendar date")
 		return
 	}
 	ctx := r.Context()
@@ -109,8 +98,8 @@ func (s *Server) handleConvertEvent(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "only completed events can be converted")
 		return
 	}
-	if event.ConvertedTransactionID.Valid {
-		writeErr(w, http.StatusConflict, "event is already converted to a transaction")
+	if event.ConvertedTransactionID.Valid || event.ConvertedAt.Valid {
+		writeErr(w, http.StatusConflict, "event is already added to transactions")
 		return
 	}
 	items, err := q.ListEventItems(ctx, db.ListEventItemsParams{ID: id, UserID: uid})
@@ -118,34 +107,36 @@ func (s *Server) handleConvertEvent(w http.ResponseWriter, r *http.Request) {
 		eventError(w, err)
 		return
 	}
-	totalPaise := new(big.Int)
-	for _, item := range items {
-		totalPaise.Add(totalPaise, numericPaise(item.ActualCost))
+	added := 0
+	for i, item := range items {
+		if !item.ActualCost.Valid || numericPaise(item.ActualCost).Sign() == 0 {
+			continue
+		}
+		if !item.TxnDate.Valid {
+			writeErr(w, http.StatusBadRequest, fmt.Sprintf("item %d (%s) needs a date before it can be added to transactions", i+1, item.Name))
+			return
+		}
+		created, err := q.InsertTransaction(ctx, db.InsertTransactionParams{
+			UserID: uid, Section: db.SectionDaily, Category: eventTransactionName(event.Name, item.Name),
+			Amount: item.ActualCost, TxnDate: item.TxnDate, Kind: db.TxnKindCash,
+		})
+		if err != nil {
+			eventError(w, err)
+			return
+		}
+		if err = q.LinkEventItemTransaction(ctx, db.LinkEventItemTransactionParams{
+			ID: item.ID, TransactionID: pgtype.UUID{Bytes: created.ID, Valid: true},
+		}); err != nil {
+			eventError(w, err)
+			return
+		}
+		added++
 	}
-	amount := money.Number(string(paiseJSON(totalPaise)))
-	values := transactionValues{
-		Section: &in.Section, Category: &event.Name, Amount: &amount, Date: &in.Date, Kind: stringPtr("cash"),
-	}
-	if issues := validateTransactionValues(values, true, true); len(issues) > 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "validation failed", "issues": issues})
+	if added == 0 {
+		writeErr(w, http.StatusBadRequest, "event has no costs above zero to add")
 		return
 	}
-	numericAmount, err := decimalToNumeric(amount)
-	if err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	created, err := q.InsertTransaction(ctx, db.InsertTransactionParams{
-		UserID: uid, Section: db.Section(in.Section), Category: event.Name,
-		Amount: numericAmount, TxnDate: targetDate, Kind: db.TxnKindCash,
-	})
-	if err != nil {
-		eventError(w, err)
-		return
-	}
-	event, err = q.MarkEventConverted(ctx, db.MarkEventConvertedParams{
-		ID: id, UserID: uid, ConvertedTransactionID: pgtype.UUID{Bytes: created.ID, Valid: true}, TargetDate: targetDate,
-	})
+	event, err = q.MarkEventConverted(ctx, db.MarkEventConvertedParams{ID: id, UserID: uid})
 	if err != nil {
 		eventError(w, err)
 		return
@@ -162,7 +153,6 @@ func (s *Server) handleConvertEvent(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, eventDetail(event, items))
 }
 
-func stringPtr(s string) *string { return &s }
 func (s *Server) saveEvent(w http.ResponseWriter, r *http.Request, update bool) {
 	var id uuid.UUID
 	var ok bool
@@ -291,8 +281,8 @@ func (s *Server) handleDeleteEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	deleteTransaction := r.URL.Query().Get("delete_transaction")
-	if e.ConvertedTransactionID.Valid && deleteTransaction == "" {
-		writeErr(w, http.StatusBadRequest, "choose whether to delete the associated transaction")
+	if (e.ConvertedTransactionID.Valid || e.ConvertedAt.Valid) && deleteTransaction == "" {
+		writeErr(w, http.StatusBadRequest, "choose whether to delete the associated transactions")
 		return
 	}
 	if deleteTransaction != "" && deleteTransaction != "true" && deleteTransaction != "false" {
@@ -300,6 +290,10 @@ func (s *Server) handleDeleteEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if deleteTransaction == "true" {
+		if err = q.DeleteEventItemTransactions(ctx, db.DeleteEventItemTransactionsParams{EventID: id, UserID: userID(r)}); err != nil {
+			eventError(w, err)
+			return
+		}
 		if err = q.DeleteTransaction(ctx, db.DeleteTransactionParams{
 			ID: uuid.UUID(e.ConvertedTransactionID.Bytes), UserID: userID(r),
 		}); err != nil {
@@ -405,7 +399,7 @@ func eventRowsPage(rows []db.ListEventsRow, limit, offset int32) eventPage {
 		rows = rows[:limit]
 	}
 	for _, e := range rows {
-		d := eventBase(db.Event{ID: e.ID, Name: e.Name, Note: e.Note, TargetDate: e.TargetDate, Status: e.Status, SuggestionsEnabled: e.SuggestionsEnabled, Version: e.Version, CreatedAt: e.CreatedAt, UpdatedAt: e.UpdatedAt})
+		d := eventBase(db.Event{ID: e.ID, Name: e.Name, Note: e.Note, TargetDate: e.TargetDate, Status: e.Status, SuggestionsEnabled: e.SuggestionsEnabled, Version: e.Version, CreatedAt: e.CreatedAt, UpdatedAt: e.UpdatedAt, ConvertedTransactionID: e.ConvertedTransactionID, ConvertedAt: e.ConvertedAt})
 		d.Summary = eventSummary{ItemCount: e.ItemCount, ExpectedTotal: paiseJSON(numericPaise(e.ExpectedTotal)), ActualTotal: paiseJSON(numericPaise(e.ActualTotal)), MissingExpectedCount: e.MissingExpectedCount, MissingActualCount: e.MissingActualCount}
 		d.Summary.complete()
 		page.Events = append(page.Events, d)

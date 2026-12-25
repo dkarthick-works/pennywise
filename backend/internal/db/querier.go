@@ -30,6 +30,7 @@ type Querier interface {
 	DeleteCategoryMapping(ctx context.Context, arg DeleteCategoryMappingParams) (int64, error)
 	DeleteChit(ctx context.Context, arg DeleteChitParams) (int64, error)
 	DeleteChitInstallment(ctx context.Context, arg DeleteChitInstallmentParams) (int64, error)
+	DeleteEventItemTransactions(ctx context.Context, arg DeleteEventItemTransactionsParams) error
 	DeleteLent(ctx context.Context, arg DeleteLentParams) (int64, error)
 	DeleteMissingEventItems(ctx context.Context, arg DeleteMissingEventItemsParams) error
 	DeleteRepayment(ctx context.Context, arg DeleteRepaymentParams) (int64, error)
@@ -88,6 +89,7 @@ type Querier interface {
 	InsertTemplate(ctx context.Context, arg InsertTemplateParams) (Template, error)
 	InsertTransaction(ctx context.Context, arg InsertTransactionParams) (Transaction, error)
 	LentTransferPreflight(ctx context.Context, userID uuid.UUID) (LentTransferPreflightRow, error)
+	LinkEventItemTransaction(ctx context.Context, arg LinkEventItemTransactionParams) error
 	// Opening a month creates amount = 0 template rows, so only non-zero rows count.
 	ListAdminUsers(ctx context.Context, arg ListAdminUsersParams) ([]ListAdminUsersRow, error)
 	ListCategoryGroups(ctx context.Context, userID uuid.UUID) ([]CategoryGroup, error)
