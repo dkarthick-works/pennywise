@@ -433,7 +433,9 @@ remain editable while preserving this invariant; reopening and clearing actuals
 can be one PUT. Dates and amounts never change status automatically.
 
 PUT requires `name`, `note`, `target_date`, `status`, `suggestions_enabled`,
-`version`, and `items`. Each item requires `name`, `expected_cost`, `actual_cost`.
+`version`, and `items`. Each item requires `name`, `expected_cost`, `actual_cost`,
+`date`. `date` (YYYY-MM-DD or null) is mandatory once `actual_cost` is set. Items saved
+before dates existed return `null` and must be given one on the next PUT.
 Include existing item IDs to retain them; omit IDs for new items. Array order sets
 position, and old items absent from the array are removed. Duplicate or foreign
 item IDs are rejected. All writes are atomic. `version` starts at 1 and increments
@@ -450,7 +452,7 @@ exceed expected cost. Invalid input returns `400`, oversized bodies `413`.
 
 Detail/create/update/duplicate responses include `id`, `name`, `note`,
 `target_date`, `status`, `suggestions_enabled`, `version`, `created_at`,
-`updated_at`, `items` (with id/name/costs/position), and a backend-computed summary:
+`updated_at`, `items` (with id/name/costs/date/position), and a backend-computed summary:
 
 ```json
 {

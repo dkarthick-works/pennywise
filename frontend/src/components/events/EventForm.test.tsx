@@ -22,10 +22,18 @@ describe("EventForm", () => {
     expect(save).toHaveBeenCalledWith({ name: "New plan", note: "", target_date: null, status: "planned", suggestions_enabled: true, items: [] });
   });
   it("saves zero actual distinctly from unknown and retains item ID/version", async () => {
-    const { save } = mount(eventFixture());
+    const event = eventFixture(); event.items[0].date = "2026-09-08";
+    const { save } = mount(event);
     fireEvent.change(screen.getByLabelText("Item 1 actual incurred cost"), { target: { value: "0" } });
     fireEvent.click(screen.getByRole("button", { name: "Save event" })); await screen.findByText("Saved detail");
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ version: 1, items: [{ id: "item-1", name: "Service bill", expected_cost: 8000.25, actual_cost: 0 }] }));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ version: 1, items: [{ id: "item-1", name: "Service bill", expected_cost: 8000.25, actual_cost: 0, date: "2026-09-08" }] }));
+  });
+  it("asks for a date once a line has an actual cost", async () => {
+    const { save } = mount(eventFixture());
+    fireEvent.change(screen.getByLabelText("Item 1 actual incurred cost"), { target: { value: "50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save event" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Add a date for “Service bill”");
+    expect(save).not.toHaveBeenCalled();
   });
   it("focuses new items and previews entered costs without treating blanks as zero", () => {
     mount(eventFixture());
@@ -39,14 +47,15 @@ describe("EventForm", () => {
     expect(screen.getByText("Check entered costs")).toBeInTheDocument();
   });
   it("reorders retained rows without moving IDs and supports new rows", async () => {
-    const event = eventFixture(); event.items.push({ id: "item-2", name: "Second", expected_cost: null, actual_cost: null, position: 1 });
+    const event = eventFixture(); event.items.push({ id: "item-2", name: "Second", expected_cost: null, actual_cost: null, date: null, position: 1 });
     const { save } = mount(event);
     fireEvent.keyDown(screen.getByRole("button", { name: "Reorder item 2" }), { key: "ArrowUp" });
     fireEvent.click(screen.getByRole("button", { name: "Save event" })); await screen.findByText("Saved detail");
     expect(save.mock.calls[0][0].items.map((i: { id: string }) => i.id)).toEqual(["item-2", "item-1"]);
   });
   it("groups costs in lakhs at rest, shows plain digits while editing, and saves numbers", async () => {
-    const { save } = mount(eventFixture());
+    const event = eventFixture(); event.items[0].date = "2026-09-08";
+    const { save } = mount(event);
     const actual = screen.getByLabelText("Item 1 actual incurred cost");
     expect(screen.getByLabelText("Item 1 expected cost")).toHaveValue("8,000.25");
     fireEvent.focus(actual);
@@ -59,7 +68,7 @@ describe("EventForm", () => {
   });
   it("reorders by dragging the grip and ignores a cancelled drag", () => {
     const event = eventFixture();
-    for (const n of [2, 3]) event.items.push({ id: `item-${n}`, name: `Item ${n}`, expected_cost: null, actual_cost: null, position: n - 1 });
+    for (const n of [2, 3]) event.items.push({ id: `item-${n}`, name: `Item ${n}`, expected_cost: null, actual_cost: null, date: null, position: n - 1 });
     mount(event);
     const rows = screen.getAllByRole("group", { name: /^Cost item/ });
     rows.forEach((row, i) => { row.getBoundingClientRect = () => ({ top: i * 50, height: 50 }) as DOMRect; row.scrollIntoView = vi.fn(); });

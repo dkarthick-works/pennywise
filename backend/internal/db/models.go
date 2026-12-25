@@ -164,6 +164,7 @@ type EventItem struct {
 	Position     int32              `json:"position"`
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	TxnDate      pgtype.Date        `json:"txn_date"`
 }
 
 type Lent struct {

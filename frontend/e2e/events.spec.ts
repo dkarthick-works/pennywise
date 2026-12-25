@@ -2,6 +2,11 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { EventInput, PlannedEventDetail } from "../src/api/events";
 
+async function pickItemDate(page: Page, item: number, date: string) {
+  await page.getByRole("button", { name: new RegExp(`^Item ${item} date`) }).click();
+  await page.getByRole("textbox", { name: `Item ${item} date` }).fill(date);
+  await page.keyboard.press("Enter");
+}
 async function mockEvents(page: Page) {
   const events = new Map<string, PlannedEventDetail>();
   let sequence = 0;
@@ -40,7 +45,7 @@ async function mockEvents(page: Page) {
     if (request.method() === "PUT" && body.version !== old!.version) return route.fulfill({ status: 409, json: { error: "event changed; reload before saving" } });
     let input: EventInput = body;
     const copying = path.endsWith("/duplicate");
-    if (copying) input = { ...old!, name: body.name || `${old!.name} (copy)`, status: "planned", target_date: body.target_date || null, items: old!.items.map(i => ({ name: i.name, expected_cost: i.expected_cost, actual_cost: null })) };
+    if (copying) input = { ...old!, name: body.name || `${old!.name} (copy)`, status: "planned", target_date: body.target_date || null, items: old!.items.map(i => ({ name: i.name, expected_cost: i.expected_cost, actual_cost: null, date: null })) };
     if (input.status === "completed" && (!input.items.length || input.items.some(i => i.actual_cost === null))) return route.fulfill({ status: 400, json: { error: "completed events require actual cost for every item" } });
     const eventID = request.method() === "PUT" ? id : `event-${++sequence}`;
     const items = input.items.map((i, position) => ({ ...i, id: i.id || `${eventID}-item-${position}`, position }));
@@ -82,6 +87,11 @@ for (const viewport of [{ name: "desktop", width: 1440, height: 1000 }, { name: 
     await expect(page.getByLabel("Item 1 actual incurred cost", { exact: true })).toBeFocused();
     await page.getByLabel("Item 1 actual incurred cost", { exact: true }).fill("0");
     await expect(page.locator(".event-draft-totals dd").last()).toHaveText("₹0");
+    await page.getByRole("button", { name: "Save costs", exact: true }).click();
+    await expect(page.getByRole("alert")).toContainText("Add a date for “Service bill”");
+    await pickItemDate(page, 1, "2026-09-08");
+    expect(await page.locator(".event-items-editor").evaluate(editor => editor.scrollWidth <= editor.clientWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath("event-costs.png"), fullPage: true, animations: "disabled" });
     await page.getByRole("button", { name: "Save costs", exact: true }).click();
     await expect(page).toHaveURL(/\/events\/event-1$/);
     await page.getByRole("button", { name: "Complete event", exact: true }).click();
@@ -130,9 +140,11 @@ test("adding a transaction previews the amount and requires a separate confirmat
   await page.getByRole("button", { name: "Add cost item" }).click();
   await page.getByLabel("Item 1 name", { exact: true }).fill("Train ticket");
   await page.getByLabel("Item 1 actual incurred cost", { exact: true }).fill("420.50");
+  await pickItemDate(page, 1, "2026-09-08");
   await page.getByRole("button", { name: "Add cost item" }).click();
   await page.getByLabel("Item 2 name", { exact: true }).fill("Luggage");
   await page.getByLabel("Item 2 actual incurred cost", { exact: true }).fill("0");
+  await pickItemDate(page, 2, "2026-09-09");
   await page.getByRole("button", { name: "Create event", exact: true }).click();
   const costs = page.getByRole("table", { name: "Cost items" });
   await expect(costs.getByText("Expected", { exact: true })).toHaveCount(1);

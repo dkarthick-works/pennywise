@@ -142,7 +142,7 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
             <label className="event-checkbox"><input type="checkbox" checked={draft.suggestions} onChange={e => setDraft({ ...draft, suggestions: e.target.checked })} />Suggest this when it fits my free money</label>
           </details>
         </>}
-        <div className="event-editor-heading"><h2 className="card-h">Cost items</h2><p className="muted">Include unpaid bills in actual costs. Leave unknown costs blank; use 0 if nothing was owed.</p></div>
+        <div className="event-editor-heading"><h2 className="card-h">Cost items</h2><p className="muted">Include unpaid bills in actual costs. Leave unknown costs blank; use 0 if nothing was owed. Each actual cost needs a date.</p></div>
         {costMode && <p className="muted">{eventAccountingNote}</p>}
         <div className="event-items-editor" ref={rowsRef}>
           {draft.items.map((item, index) => <fieldset className={`event-item-row${dragClass(index)}`} style={drag?.from === index ? { transform: `translateY(${drag.dy}px)` } : undefined} aria-label={`Cost item ${index + 1}`} key={item.key}>
@@ -156,6 +156,7 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
             <div className="event-item-name"><label htmlFor={`name-${item.key}`}>Item</label><input id={`name-${item.key}`} className="input" aria-label={`Item ${index + 1} name`} placeholder="e.g. Venue deposit" value={item.name} maxLength={200} required onChange={e => patchItem(item.key, { name: e.target.value })} /></div>
             <div><label htmlFor={`expected-${item.key}`}>Expected (₹)</label><CostInput id={`expected-${item.key}`} aria-label={`Item ${index + 1} expected cost`} value={item.expected} onChange={expected => patchItem(item.key, { expected })} /></div>
             <div><label htmlFor={`actual-${item.key}`}>Actual (₹)</label><CostInput id={`actual-${item.key}`} aria-label={`Item ${index + 1} actual incurred cost`} value={item.actual} autoFocus={costMode && item.key === firstActual?.key} onChange={actual => patchItem(item.key, { actual })} /></div>
+            <div className="event-item-date"><label htmlFor={`date-${item.key}`}>Date</label><DateField id={`date-${item.key}`} label={`Item ${index + 1} date`} optional value={item.date} onChange={date => patchItem(item.key, { date })} /></div>
             <button type="button" className="btn btn-ghost event-item-delete" aria-label={`Remove item ${index + 1}`} onClick={() => remove(item)}><IconTrash size={17} /></button>
           </fieldset>)}
           <button type="button" className="event-add-row" disabled={draft.items.length >= 500} onClick={addItem} autoFocus={costMode && !draft.items.length}><IconPlus size={17} /> Add cost item</button>

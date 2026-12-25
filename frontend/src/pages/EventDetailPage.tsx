@@ -142,7 +142,7 @@ function EventWorkspace({ id }: { id: string }) {
           <thead><tr><th scope="col">Item</th><th scope="col">Expected</th><th scope="col">Actual</th></tr></thead>
           <tbody>
             {event.items.map(item => <tr key={item.id}>
-              <th scope="row">{item.name}</th>
+              <th scope="row">{item.name}{(item.date || item.actual_cost !== null) && <span className="event-item-when">{item.date ? `${prettyDate(item.date)} ${item.date.slice(0, 4)}` : "Date needed"}</span>}</th>
               <td className={item.expected_cost === null ? "muted" : "num"}>{item.expected_cost === null ? "Not entered" : money2(item.expected_cost)}</td>
               <td className={item.actual_cost === null ? "muted" : "num"}>{item.actual_cost === null ? "Not entered" : money2(item.actual_cost)}</td>
             </tr>)}

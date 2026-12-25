@@ -17,6 +17,8 @@ export interface EventItemInput {
   name: string;
   expected_cost: number | null;
   actual_cost: number | null;
+  /** YYYY-MM-DD. Required once actual_cost is set. */
+  date: string | null;
 }
 export interface EventItemDTO extends EventItemInput { id: string; position: number }
 export interface PlannedEvent {

@@ -29,10 +29,10 @@ WHERE e.id=$1 AND e.user_id=$2 AND e.deleted_at IS NULL ORDER BY i.position;
 DELETE FROM event_items WHERE event_id=$1 AND NOT (id=ANY(sqlc.arg(retained_ids)::uuid[]));
 
 -- name: SaveEventItem :exec
-INSERT INTO event_items(id,event_id,name,expected_cost,actual_cost,position)
-VALUES ($1,$2,$3,$4,$5,$6)
+INSERT INTO event_items(id,event_id,name,expected_cost,actual_cost,position,txn_date)
+VALUES ($1,$2,$3,$4,$5,$6,$7)
 ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,expected_cost=EXCLUDED.expected_cost,
-actual_cost=EXCLUDED.actual_cost,position=EXCLUDED.position,updated_at=now()
+actual_cost=EXCLUDED.actual_cost,position=EXCLUDED.position,txn_date=EXCLUDED.txn_date,updated_at=now()
 WHERE event_items.event_id=EXCLUDED.event_id;
 
 -- name: ListEvents :many

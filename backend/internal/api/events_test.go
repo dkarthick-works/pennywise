@@ -47,7 +47,7 @@ func eventPut(d eventDTO) map[string]any {
 	items := []map[string]any{}
 	if d.Items != nil {
 		for _, i := range *d.Items {
-			items = append(items, map[string]any{"id": i.ID, "name": i.Name, "expected_cost": i.ExpectedCost, "actual_cost": i.ActualCost})
+			items = append(items, map[string]any{"id": i.ID, "name": i.Name, "expected_cost": i.ExpectedCost, "actual_cost": i.ActualCost, "date": i.Date})
 		}
 	}
 	return map[string]any{"name": d.Name, "note": d.Note, "target_date": d.TargetDate, "status": d.Status, "suggestions_enabled": d.SuggestionsEnabled, "version": d.Version, "items": items}
@@ -76,9 +76,13 @@ func TestEventsCRUDLifecycleDuplicationAndDeletion(t *testing.T) {
 	items := update["items"].([]map[string]any)
 	items[0]["actual_cost"] = 3500
 	items[1]["actual_cost"] = 0
+	items[0]["date"], items[1]["date"] = "2026-06-14", "2026-05-31"
 	update["items"] = []map[string]any{items[1], items[0]}
 	update["status"] = "completed"
 	d = decodeEvent(t, eventRequest(t, s, token, "PUT", path, update, 0), 200)
+	if got := *d.Items; got[0].Date == nil || *got[0].Date != "2026-05-31" || got[1].Date == nil || *got[1].Date != "2026-06-14" {
+		t.Fatalf("item dates not saved: %+v", got)
+	}
 	if d.Version != 2 || !d.Summary.CanComplete || (*d.Items)[0].ID != (*get.Items)[1].ID {
 		t.Fatal(d)
 	}
@@ -100,7 +104,7 @@ func TestEventsCRUDLifecycleDuplicationAndDeletion(t *testing.T) {
 		}
 	}
 	copy := decodeEvent(t, eventRequest(t, s, token, "POST", path+"/duplicate", map[string]any{}, 0), 201)
-	if copy.ID == d.ID || copy.Name != "Service (copy)" || copy.TargetDate != nil || copy.Status != "planned" || copy.Version != 1 || copy.Summary.MissingActualCount != 2 || (*copy.Items)[0].ID == (*d.Items)[0].ID {
+	if copy.ID == d.ID || copy.Name != "Service (copy)" || copy.TargetDate != nil || copy.Status != "planned" || copy.Version != 1 || copy.Summary.MissingActualCount != 2 || (*copy.Items)[0].Date != nil || (*copy.Items)[0].ID == (*d.Items)[0].ID {
 		t.Fatal(copy)
 	}
 	// Unknown child IDs are rejected without changing the aggregate/version.
@@ -175,7 +179,7 @@ func TestCompletedEventConversion(t *testing.T) {
 	}
 
 	exact := complete(create("Exact conversion", []map[string]any{
-		{"name": "Cost", "actual_cost": max, "expected_cost": max},
+		{"name": "Cost", "actual_cost": max, "date": "2026-09-08", "expected_cost": max},
 	}))
 	path := "/api/events/" + exact.ID.String() + "/convert-transaction"
 	if w := eventRequest(t, s, token, "POST", path, map[string]any{"version": exact.Version, "date": "2026-09-08", "section": "income"}, 0); w.Code != 400 {
@@ -198,8 +202,8 @@ func TestCompletedEventConversion(t *testing.T) {
 	}
 
 	over := complete(create("Over conversion", []map[string]any{
-		{"name": "Cost 1", "actual_cost": max, "expected_cost": max},
-		{"name": "Cost 2", "actual_cost": max, "expected_cost": max},
+		{"name": "Cost 1", "actual_cost": max, "date": "2026-09-08", "expected_cost": max},
+		{"name": "Cost 2", "actual_cost": max, "date": "2026-09-08", "expected_cost": max},
 	}))
 	if w := eventRequest(t, s, token, "POST", "/api/events/"+over.ID.String()+"/convert-transaction", map[string]any{
 		"version": over.Version, "date": "2026-09-08", "section": "daily",
@@ -213,7 +217,7 @@ func TestConvertedEventDeletionChoices(t *testing.T) {
 	defer pool.Close()
 	createCompleted := func(name string) eventDTO {
 		d := decodeEvent(t, eventRequest(t, s, token, "POST", "/api/events", map[string]any{
-			"name": name, "items": []map[string]any{{"name": "Cost", "expected_cost": 100, "actual_cost": 100}},
+			"name": name, "items": []map[string]any{{"name": "Cost", "expected_cost": 100, "actual_cost": 100, "date": "2026-09-08"}},
 		}, 0), 201)
 		body := eventPut(d)
 		body["status"] = "completed"
@@ -288,7 +292,7 @@ func TestEventSuggestions(t *testing.T) {
 	for _, tc := range tests {
 		items := []map[string]any{}
 		if !tc.empty {
-			items = append(items, map[string]any{"name": "Item", "expected_cost": tc.expected, "actual_cost": 500})
+			items = append(items, map[string]any{"name": "Item", "expected_cost": tc.expected, "actual_cost": 500, "date": "2026-06-01"})
 		}
 		d := decodeEvent(t, eventRequest(t, s, token, "POST", "/api/events", map[string]any{"name": tc.name, "status": tc.status, "target_date": tc.date, "suggestions_enabled": tc.enabled, "items": items}, 0), 201)
 		if tc.name == "deleted" {

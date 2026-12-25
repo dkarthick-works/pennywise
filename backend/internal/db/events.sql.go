@@ -97,7 +97,7 @@ func (q *Queries) GetEvent(ctx context.Context, arg GetEventParams) (Event, erro
 }
 
 const listEventItems = `-- name: ListEventItems :many
-SELECT i.id, i.event_id, i.name, i.expected_cost, i.actual_cost, i.position, i.created_at, i.updated_at FROM event_items i JOIN events e ON e.id=i.event_id
+SELECT i.id, i.event_id, i.name, i.expected_cost, i.actual_cost, i.position, i.created_at, i.updated_at, i.txn_date FROM event_items i JOIN events e ON e.id=i.event_id
 WHERE e.id=$1 AND e.user_id=$2 AND e.deleted_at IS NULL ORDER BY i.position
 `
 
@@ -124,6 +124,7 @@ func (q *Queries) ListEventItems(ctx context.Context, arg ListEventItemsParams) 
 			&i.Position,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.TxnDate,
 		); err != nil {
 			return nil, err
 		}
@@ -298,10 +299,10 @@ func (q *Queries) MarkEventConverted(ctx context.Context, arg MarkEventConverted
 }
 
 const saveEventItem = `-- name: SaveEventItem :exec
-INSERT INTO event_items(id,event_id,name,expected_cost,actual_cost,position)
-VALUES ($1,$2,$3,$4,$5,$6)
+INSERT INTO event_items(id,event_id,name,expected_cost,actual_cost,position,txn_date)
+VALUES ($1,$2,$3,$4,$5,$6,$7)
 ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,expected_cost=EXCLUDED.expected_cost,
-actual_cost=EXCLUDED.actual_cost,position=EXCLUDED.position,updated_at=now()
+actual_cost=EXCLUDED.actual_cost,position=EXCLUDED.position,txn_date=EXCLUDED.txn_date,updated_at=now()
 WHERE event_items.event_id=EXCLUDED.event_id
 `
 
@@ -312,6 +313,7 @@ type SaveEventItemParams struct {
 	ExpectedCost pgtype.Numeric `json:"expected_cost"`
 	ActualCost   pgtype.Numeric `json:"actual_cost"`
 	Position     int32          `json:"position"`
+	TxnDate      pgtype.Date    `json:"txn_date"`
 }
 
 func (q *Queries) SaveEventItem(ctx context.Context, arg SaveEventItemParams) error {
@@ -322,6 +324,7 @@ func (q *Queries) SaveEventItem(ctx context.Context, arg SaveEventItemParams) er
 		arg.ExpectedCost,
 		arg.ActualCost,
 		arg.Position,
+		arg.TxnDate,
 	)
 	return err
 }

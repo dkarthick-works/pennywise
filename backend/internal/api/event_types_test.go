@@ -46,9 +46,15 @@ func TestEventValidationAndCompletion(t *testing.T) {
 	}{
 		{`{"name":" Service "}`, false, true},
 		{`{"name":"Service","status":"completed"}`, false, false},
-		{`{"name":"Service","status":"completed","items":[{"name":"Bill","actual_cost":0}]}`, false, true},
+		{`{"name":"Service","status":"completed","items":[{"name":"Bill","actual_cost":0,"date":"2026-06-01"}]}`, false, true},
 		{`{"name":"Service","status":"completed","items":[{"name":"Bill","expected_cost":100}]}`, false, false},
-		{`{"name":"Service","status":"in_progress","items":[{"name":"Bill","expected_cost":1,"actual_cost":100}]}`, false, true},
+		{`{"name":"Service","status":"in_progress","items":[{"name":"Bill","expected_cost":1,"actual_cost":100,"date":"2026-06-01"}]}`, false, true},
+		{`{"name":"Service","items":[{"name":"Bill","actual_cost":100}]}`, false, false},
+		{`{"name":"Service","items":[{"name":"Bill","actual_cost":100,"date":null}]}`, false, false},
+		{`{"name":"Service","items":[{"name":"Bill","actual_cost":100,"date":"2026-02-30"}]}`, false, false},
+		{`{"name":"Service","items":[{"name":"Bill","date":"2026-06-01"}]}`, false, true},
+		{`{"name":"Service","note":"","target_date":null,"status":"planned","suggestions_enabled":false,"version":1,"items":[{"name":"Bill","expected_cost":1,"actual_cost":null}]}`, true, false},
+		{`{"name":"Service","note":"","target_date":null,"status":"planned","suggestions_enabled":false,"version":1,"items":[{"name":"Bill","expected_cost":1,"actual_cost":null,"date":null}]}`, true, true},
 		{`{"name":"Service","status":"cancelled"}`, false, true},
 		{`{"name":"  "}`, false, false},
 		{`{"name":"Service","status":"unknown"}`, false, false},
@@ -157,7 +163,7 @@ func TestEventBodyAndPagination(t *testing.T) {
 }
 func TestEventItemIDs(t *testing.T) {
 	id := uuid.New()
-	body := fmt.Sprintf(`{"name":"X","note":"","target_date":null,"status":"planned","suggestions_enabled":true,"version":1,"items":[{"id":%q,"name":"a","expected_cost":null,"actual_cost":null},{"id":%q,"name":"b","expected_cost":null,"actual_cost":null}]}`, id, id)
+	body := fmt.Sprintf(`{"name":"X","note":"","target_date":null,"status":"planned","suggestions_enabled":true,"version":1,"items":[{"id":%q,"name":"a","expected_cost":null,"actual_cost":null,"date":null},{"id":%q,"name":"b","expected_cost":null,"actual_cost":null,"date":null}]}`, id, id)
 	var in eventInput
 	_ = json.Unmarshal([]byte(body), &in)
 	if _, _, err := in.parse(true); err == nil {

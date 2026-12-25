@@ -4,14 +4,14 @@ export const eventStatuses: EventStatus[] = ["planned", "in_progress", "complete
 export const eventStatusLabel: Record<EventStatus, string> = {
   planned: "Planned", in_progress: "In progress", completed: "Completed", cancelled: "Cancelled",
 };
-export interface EventItemDraft { key: string; id?: string; name: string; expected: string; actual: string }
+export interface EventItemDraft { key: string; id?: string; name: string; expected: string; actual: string; date: string }
 export interface EventDraft { name: string; note: string; date: string; status: EventStatus; suggestions: boolean; items: EventItemDraft[] }
-export const newEventItem = (): EventItemDraft => ({ key: crypto.randomUUID(), name: "", expected: "", actual: "" });
+export const newEventItem = (): EventItemDraft => ({ key: crypto.randomUUID(), name: "", expected: "", actual: "", date: "" });
 export function eventDraft(event?: PlannedEventDetail): EventDraft {
   if (!event) return { name: "", note: "", date: "", status: "planned", suggestions: true, items: [] };
   return {
     name: event.name, note: event.note, date: event.target_date ?? "", status: event.status, suggestions: event.suggestions_enabled,
-    items: event.items.map(i => ({ key: i.id, id: i.id, name: i.name, expected: i.expected_cost === null ? "" : String(i.expected_cost), actual: i.actual_cost === null ? "" : String(i.actual_cost) })),
+    items: event.items.map(i => ({ key: i.id, id: i.id, name: i.name, expected: i.expected_cost === null ? "" : String(i.expected_cost), actual: i.actual_cost === null ? "" : String(i.actual_cost), date: i.date ?? "" })),
   };
 }
 export function eventAmount(text: string): number | null {
@@ -31,7 +31,9 @@ export function serializeEvent(draft: EventDraft): EventInput {
     items: draft.items.map((i, index) => {
       const itemName = i.name.trim();
       if (!itemName || [...itemName].length > 200) throw new Error(`Item ${index + 1} needs a name of 1–200 characters. Remove the row if it is not needed.`);
-      return { ...(i.id ? { id: i.id } : {}), name: itemName, expected_cost: eventAmount(i.expected), actual_cost: eventAmount(i.actual) };
+      const actual = eventAmount(i.actual);
+      if (actual !== null && !i.date) throw new Error(`Add a date for “${itemName}”. Items with an actual cost need one.`);
+      return { ...(i.id ? { id: i.id } : {}), name: itemName, expected_cost: eventAmount(i.expected), actual_cost: actual, date: i.date || null };
     }),
   };
 }
