@@ -24,6 +24,13 @@ function Ic({ size = 18, fill, children, ...p }: IcProps) {
   );
 }
 
+export const IconSms = (p: IcProps) => (
+  <Ic {...p}>
+    <path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z" />
+    <path d="M7 9h10M7 13h6" />
+  </Ic>
+);
+
 export const IconDashboard = (p: IcProps) => (
   <Ic {...p}>
     <rect x="3" y="3" width="7" height="9" rx="1.5" />
@@ -179,9 +186,9 @@ export const IconReserves = (p: IcProps) => (
 );
 export const IconLent = (p: IcProps) => (
   <Ic {...p}>
-    <path d="M12 3v12" />
-    <path d="M8 11l4 4 4-4" />
-    <path d="M5 19h14" />
+    <circle cx="14" cy="6" r="4" />
+    <path d="M2 12h5l4 2h3a2 2 0 0 1 0 4h-4" />
+    <path d="M16 16l3.5-1.75a1.75 1.75 0 0 1 1.75 3L14 22 5 19H2" />
   </Ic>
 );
 export const IconChit = (p: IcProps) => (

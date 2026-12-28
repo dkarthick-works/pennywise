@@ -32,7 +32,7 @@ import { createReserveDeposit, getIncomeActivity, listReserves, reserveKeys } fr
 import { ReserveDepositForm } from "../components/reserves/ReserveDepositForm";
 import {
   IconChevL, IconChevR, IconPlus, IconX, IconCheck, IconLock, IconArrowR, IconDownload,
-  IconRecord, IconCreditCard, IconTrend, IconWallet, IconZap, IconDashboard,
+  IconRecord, IconCreditCard, IconTrend, IconWallet, IconZap, IconDashboard, IconEvents, IconChit, IconLent,
 } from "../components/ui/Icons";
 import type { ReserveDepositInput, Transaction, Section } from "../types";
 import { preserveApiRowOrder, sortRowsByDateDesc } from "../lib/recordRowOrder";
@@ -133,22 +133,13 @@ interface TileMeta {
   label: string; color: string; iconBg: string; icon: ComponentType<{ size?: number }>;
   tag: string; unit: string; desc: string;
 }
-function TileCard({ meta, rows, budget, budgetReady, onOpen }: {
-  meta: TileMeta; rows: Transaction[]; budget: number; budgetReady: boolean; onOpen: () => void;
+function TileContent({ meta, children, action = "View entries" }: {
+  meta: Omit<TileMeta, "unit" | "desc">;
+  children: React.ReactNode;
+  action?: string;
 }) {
-  const inc = rows.filter((r) => r.kind !== "settlement");
-  const spent = inc.reduce((s, r) => s + r.amount, 0);
-  const ratio = budget ? spent / budget : 0;
-  const filled = inc.filter((r) => r.amount > 0).length;
-  const credits = rows.filter((r) => r.kind === "credit").length;
   return (
-    <button
-      className="card card-pad"
-      onClick={onOpen}
-      style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: 0, cursor: "pointer", transition: ".15s" }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = "var(--sh-md)"; (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)"; }}
-      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = "var(--sh-sm)"; (e.currentTarget as HTMLElement).style.transform = "none"; }}
-    >
+    <>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div
@@ -167,24 +158,47 @@ function TileCard({ meta, rows, budget, budgetReady, onOpen }: {
           </div>
         </div>
       </div>
-      <div className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{inr(spent)}</div>
-      <div className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
-        of {budgetReady ? inr(budget) : "—"} · {credits > 0 ? `${credits} on credit` : `${filled} ${meta.unit}`}
-      </div>
-      <div className="bar"><i style={{ width: `${Math.min(ratio * 100, 100)}%`, background: budgetColor(ratio) }} /></div>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12 }}>
-        <span style={{ fontWeight: 600, color: budgetColor(ratio) }}>
-          {ratio > 1
-            ? `${Math.round(ratio)}× budget`
-            : `${Math.round(ratio * 100)}% used`}
-        </span>
-        <span className="muted num">{inr(Math.max(budget - spent, 0))} left</span>
-      </div>
+      {children}
       <div style={{ marginTop: 14, borderTop: "1px solid var(--border-2)", paddingTop: 10,
         display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 600,
         color: "var(--ink-2)", pointerEvents: "none" }}>
-        <span style={{ color: meta.color, display: "flex" }}><meta.icon size={14} /></span> View entries <IconChevR size={14} />
+        <span style={{ color: meta.color, display: "flex" }}><meta.icon size={14} /></span> {action} <IconChevR size={14} />
       </div>
+    </>
+  );
+}
+
+function TileCard({ meta, rows, budget, budgetReady, onOpen }: {
+  meta: TileMeta; rows: Transaction[]; budget: number; budgetReady: boolean; onOpen: () => void;
+}) {
+  const inc = rows.filter((r) => r.kind !== "settlement");
+  const spent = inc.reduce((s, r) => s + r.amount, 0);
+  const ratio = budget ? spent / budget : 0;
+  const filled = inc.filter((r) => r.amount > 0).length;
+  const credits = rows.filter((r) => r.kind === "credit").length;
+  return (
+    <button
+      className="card card-pad"
+      onClick={onOpen}
+      style={{ textAlign: "left", display: "flex", flexDirection: "column", gap: 0, cursor: "pointer", transition: ".15s" }}
+      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = "var(--sh-md)"; (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)"; }}
+      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = "var(--sh-sm)"; (e.currentTarget as HTMLElement).style.transform = "none"; }}
+    >
+      <TileContent meta={meta}>
+        <div className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{inr(spent)}</div>
+        <div className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
+          of {budgetReady ? inr(budget) : "—"} · {credits > 0 ? `${credits} on credit` : `${filled} ${meta.unit}`}
+        </div>
+        <div className="bar"><i style={{ width: `${Math.min(ratio * 100, 100)}%`, background: budgetColor(ratio) }} /></div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12 }}>
+          <span style={{ fontWeight: 600, color: budgetColor(ratio) }}>
+            {ratio > 1
+              ? `${Math.round(ratio)}× budget`
+              : `${Math.round(ratio * 100)}% used`}
+          </span>
+          <span className="muted num">{inr(Math.max(budget - spent, 0))} left</span>
+        </div>
+      </TileContent>
     </button>
   );
 }
@@ -1053,7 +1067,7 @@ export function RecordPage({ month, setMonth }: { month: string; setMonth: (m: s
 
       {tile === null ? (
         <>
-          <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
+          <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gridAutoRows: "1fr" }}>
             <QuickAddTile onOpen={() => navigate("/record/entry")} />
             {/* Expense tiles with budget tracking */}
             {(["daily", "essential", "flexible"] as const).map((sec) => (
@@ -1072,6 +1086,20 @@ export function RecordPage({ month, setMonth }: { month: string; setMonth: (m: s
               rows={rowsOf("income")}
               onOpen={() => selectTile("income")}
             />
+            {[
+              { to: "/events", label: "Events", icon: IconEvents, tag: "Event expenses", desc: "Choose an event to record a cost or compare spending with your estimate." },
+              { to: "/chits", label: "Chit funds", icon: IconChit, tag: "Monthly installments", desc: "Choose a fund to log an installment or check your payment history." },
+              { to: "/lents", label: "Lent", icon: IconLent, tag: "Loans and repayments", desc: "Record money you lent, log a repayment or check who still owes you." },
+            ].map((item) => (
+              <Link key={item.to} to={item.to} aria-label={item.label} className="card card-pad record-shortcut">
+                <TileContent
+                  meta={{ ...item, color: "var(--accent-ink)", iconBg: "var(--accent-soft)" }}
+                  action={`Open ${item.label}`}
+                >
+                  <div style={{ flex: 1, color: "var(--ink-2)" }}>{item.desc}</div>
+                </TileContent>
+              </Link>
+            ))}
           </div>
           <div style={{ display: "flex", justifyContent: "flex-start", marginTop: 16 }}>
             <button

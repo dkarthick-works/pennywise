@@ -108,6 +108,13 @@ beforeEach(() => {
 });
 
 describe("RecordPage overview", () => {
+  it("links to the existing Events, Chit funds and Lent pages", async () => {
+    renderRecord();
+    expect(await screen.findByRole("link", { name: "Events" })).toHaveAttribute("href", "/events");
+    expect(screen.getByRole("link", { name: "Chit funds" })).toHaveAttribute("href", "/chits");
+    expect(screen.getByRole("link", { name: "Lent" })).toHaveAttribute("href", "/lents");
+  });
+
   it("shows Daily / Running before Bare Minimum", async () => {
     renderRecord();
     const daily = await screen.findByText("Daily / Running");
