@@ -41,7 +41,7 @@ import { preserveApiRowOrder, sortRowsByDateDesc } from "../lib/recordRowOrder";
 
 function StatusLegend() {
   return (
-    <div style={{ display: "flex", gap: 14, flexWrap: "wrap", padding: "10px 14px", borderTop: "1px solid var(--border-2)", fontSize: 11.5, color: "var(--ink-3)" }}>
+    <div style={{ display: "flex", gap: 14, flexWrap: "wrap", padding: "10px 14px", borderTop: "1px solid var(--border-2)", fontSize: 12, color: "var(--ink-3)" }}>
       <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
         <span className="chip" style={{ background: "var(--surface-2)", color: "var(--ink-3)" }}>Cash</span> paid now
       </span>
@@ -49,10 +49,10 @@ function StatusLegend() {
         <span className="chip chip-pending">● Credit</span> not paid yet
       </span>
       <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
-        <span className="chip chip-paid"><IconCheck size={11} /> Settled</span> cleared later
+        <span className="chip chip-paid"><IconCheck size={14} /> Settled</span> cleared later
       </span>
       <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
-        <span className="chip chip-cc"><IconArrowR size={11} /> Settles</span> clears credits
+        <span className="chip chip-cc"><IconArrowR size={14} /> Settles</span> clears credits
       </span>
     </div>
   );
@@ -104,7 +104,7 @@ function QuickAddTile({ onOpen }: { onOpen: () => void }) {
         <div style={{ fontWeight: 700, fontSize: 22, letterSpacing: "-0.03em", lineHeight: 1.15, color: "var(--accent-ink)" }}>
           Log any spend
         </div>
-        <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5, lineHeight: 1.4, maxWidth: "28ch" }}>
+        <p className="muted" style={{ margin: "8px 0 0", fontSize: 13, lineHeight: 1.4, maxWidth: "28ch" }}>
           One row for Bare Minimum, Subscriptions, Daily, or Income. No tile hopping.
         </p>
       </div>
@@ -121,7 +121,7 @@ function QuickAddTile({ onOpen }: { onOpen: () => void }) {
         }}
       >
         Quick add
-        <IconChevR size={15} style={{ color: "#fff" }} />
+        <IconChevR size={16} style={{ color: "#fff" }} />
       </span>
     </button>
   );
@@ -163,12 +163,12 @@ function TileCard({ meta, rows, budget, budgetReady, onOpen }: {
           </div>
           <div>
             <div style={{ fontWeight: 700, fontSize: 16, letterSpacing: "-0.01em" }}>{meta.label}</div>
-            <div className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>{meta.tag}</div>
+            <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{meta.tag}</div>
           </div>
         </div>
       </div>
-      <div className="num" style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{inr(spent)}</div>
-      <div className="muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
+      <div className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{inr(spent)}</div>
+      <div className="muted" style={{ fontSize: 13, marginBottom: 12 }}>
         of {budgetReady ? inr(budget) : "—"} · {credits > 0 ? `${credits} on credit` : `${filled} ${meta.unit}`}
       </div>
       <div className="bar"><i style={{ width: `${Math.min(ratio * 100, 100)}%`, background: budgetColor(ratio) }} /></div>
@@ -181,9 +181,9 @@ function TileCard({ meta, rows, budget, budgetReady, onOpen }: {
         <span className="muted num">{inr(Math.max(budget - spent, 0))} left</span>
       </div>
       <div style={{ marginTop: 14, borderTop: "1px solid var(--border-2)", paddingTop: 10,
-        display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, fontWeight: 600,
+        display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 600,
         color: "var(--ink-2)", pointerEvents: "none" }}>
-        <span style={{ color: meta.color, display: "flex" }}><meta.icon size={13} /></span> View entries <IconChevR size={13} />
+        <span style={{ color: meta.color, display: "flex" }}><meta.icon size={14} /></span> View entries <IconChevR size={14} />
       </div>
     </button>
   );
@@ -199,13 +199,13 @@ function TileBudgetHead({ meta, spent, budget, budgetReady, budgetError, saving,
   return (
     <div style={{ marginBottom: 18 }}>
       <button className="btn btn-soft" style={{ padding: "6px 12px", marginBottom: 16 }} onClick={onBack}>
-        <IconChevL size={15} /> All tiles
+        <IconChevL size={16} /> All tiles
       </button>
       <div className="card card-pad" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
             <span className="dot" style={{ background: meta.color, width: 10, height: 10 }} />
-            <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700, letterSpacing: "-0.02em" }}>{meta.label}</h2>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>{meta.label}</h2>
           </div>
           <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>{meta.desc}</p>
         </div>
@@ -218,7 +218,7 @@ function TileBudgetHead({ meta, spent, budget, budgetReady, budgetError, saving,
             <label className="stat-lbl" style={{ display: "block", marginBottom: 3 }}>Section budget</label>
             {budgetError ? (
               <div>
-                <p style={{ margin: "0 0 8px", color: "var(--neg)", fontSize: 12.5 }}>Could not load this month’s budget.</p>
+                <p style={{ margin: "0 0 8px", color: "var(--neg)", fontSize: 13 }}>Could not load this month’s budget.</p>
                 <button type="button" className="btn btn-soft" onClick={onRetry}>Retry</button>
               </div>
             ) : !budgetReady ? (
@@ -242,7 +242,7 @@ function TileBudgetHead({ meta, spent, budget, budgetReady, budgetError, saving,
           {budgetReady && (
           <div style={{ minWidth: 120 }}>
             <div className="bar" style={{ marginBottom: 6 }}><i style={{ width: `${Math.min(ratio * 100, 100)}%`, background: budgetColor(ratio) }} /></div>
-            <div style={{ fontSize: 11.5, fontWeight: 600, color: budgetColor(ratio) }}>{Math.round(ratio * 100)}% of budget</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: budgetColor(ratio) }}>{Math.round(ratio * 100)}% of budget</div>
           </div>
           )}
         </div>
@@ -359,8 +359,8 @@ function DraftRow({ section, month, placeholder, add, onClose }: {
         />
       </td>
       <td><AmountInput key={amountKey} value={amount} onRejected={(rejected) => { amountRejectedRef.current = rejected; }} onChange={(v) => setAmount(v)} onEnterCommit={(parsed) => submit(name, parsed)} /></td>
-      <td className="muted" style={{ fontSize: 12.5 }}>{add.isPending ? "Saving…" : "Enter a name to save"}</td>
-      <td><button className="x-btn" onClick={onClose} aria-label="Discard"><IconX size={15} /></button></td>
+      <td className="muted" style={{ fontSize: 13 }}>{add.isPending ? "Saving…" : "Enter a name to save"}</td>
+      <td><button className="x-btn" onClick={onClose} aria-label="Discard"><IconX size={16} /></button></td>
     </tr>
   );
 }
@@ -413,21 +413,21 @@ function EssentialTile({ rows, section, month, settledSet, templates, onCopyPend
                 <td><DateCell value={r.date} onChange={(v) => upd.mutate({ id: r.id, patch: { date: v } })} /></td>
                 <td>
                   {r.kind === "settlement"
-                    ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--ink-2)", fontSize: 13.5, padding: "6px 8px", fontStyle: "italic" }}>
-                        <IconArrowR size={13} style={{ color: "var(--c-flexible)", flex: "none" }} />{r.category}
+                    ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--ink-2)", fontSize: 13, padding: "6px 8px", fontStyle: "italic" }}>
+                        <IconArrowR size={14} style={{ color: "var(--c-flexible)", flex: "none" }} />{r.category}
                       </span>
                     : <RowCategoryInput value={r.category} placeholder="e.g. Rent" onChange={(v) => upd.mutate({ id: r.id, patch: { category: v } })} />
                   }
                 </td>
                 <td><AmountInput value={r.amount} onChange={(v) => upd.mutate({ id: r.id, patch: { amount: v ?? 0 } })} /></td>
                 <td><StatusCell row={r} section={section} month={month} settledSet={settledSet} /></td>
-                <td><button className="x-btn" onClick={() => del.mutate(r.id)} aria-label="Remove"><IconX size={15} /></button></td>
+                <td><button className="x-btn" onClick={() => del.mutate(r.id)} aria-label="Remove"><IconX size={16} /></button></td>
               </tr>
             ))}
             {drafting && <DraftRow section={section} month={month} placeholder="e.g. Rent" add={add} onClose={() => setDrafting(false)} />}
             {visible.length === 0 && !drafting && (
               <tr>
-                <td colSpan={5} className="muted" style={{ textAlign: "center", padding: "26px 0", fontSize: 13.5 }}>
+                <td colSpan={5} className="muted" style={{ textAlign: "center", padding: "26px 0", fontSize: 13 }}>
                   {rows.length === 0
                     ? "No rows yet — add one or load from templates."
                     : "No rows match the status filter."}
@@ -439,7 +439,7 @@ function EssentialTile({ rows, section, month, settledSet, templates, onCopyPend
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "10px 12px", borderTop: "1px solid var(--border-2)" }}>
         <button className="btn btn-soft" onClick={() => setDrafting(true)} disabled={drafting}>
-          <IconPlus size={15} /> Add row
+          <IconPlus size={16} /> Add row
         </button>
         {templates.length > 0 && (
           <button
@@ -448,7 +448,7 @@ function EssentialTile({ rows, section, month, settledSet, templates, onCopyPend
             disabled={missing.length === 0 || loadMut.isPending}
             title={missing.length === 0 ? "All template rows are already present" : `Add ${missing.length} template row${missing.length > 1 ? "s" : ""}`}
           >
-            <IconDownload size={15} />
+            <IconDownload size={16} />
             {loadMut.isPending
               ? "Loading…"
               : missing.length === 0
@@ -503,8 +503,8 @@ function FlexibleTile({ rows, section, month, settledSet, onCopyPendingChange }:
                 <td><DateCell value={r.date} onChange={(v) => upd.mutate({ id: r.id, patch: { date: v } })} /></td>
                 <td>
                   {r.kind === "settlement"
-                    ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--ink-2)", fontSize: 13.5, padding: "6px 8px", fontStyle: "italic" }}>
-                        <IconArrowR size={13} style={{ color: "var(--c-flexible)", flex: "none" }} />{r.category}
+                    ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--ink-2)", fontSize: 13, padding: "6px 8px", fontStyle: "italic" }}>
+                        <IconArrowR size={14} style={{ color: "var(--c-flexible)", flex: "none" }} />{r.category}
                       </span>
                     : <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
                         <RowCategoryInput value={r.category} placeholder="e.g. Netflix" onChange={(v) => upd.mutate({ id: r.id, patch: { category: v } })} />
@@ -514,13 +514,13 @@ function FlexibleTile({ rows, section, month, settledSet, onCopyPendingChange }:
                 </td>
                 <td><AmountInput value={r.amount} onChange={(v) => upd.mutate({ id: r.id, patch: { amount: v ?? 0 } })} /></td>
                 <td><StatusCell row={r} section={section} month={month} settledSet={settledSet} /></td>
-                <td><button className="x-btn" onClick={() => del.mutate(r.id)} aria-label="Remove"><IconX size={15} /></button></td>
+                <td><button className="x-btn" onClick={() => del.mutate(r.id)} aria-label="Remove"><IconX size={16} /></button></td>
               </tr>
             ))}
             {drafting && <DraftRow section={section} month={month} placeholder="e.g. Netflix" add={add} onClose={() => setDrafting(false)} />}
             {visible.length === 0 && !drafting && (
               <tr>
-                <td colSpan={5} className="muted" style={{ textAlign: "center", padding: "26px 0", fontSize: 13.5 }}>
+                <td colSpan={5} className="muted" style={{ textAlign: "center", padding: "26px 0", fontSize: 13 }}>
                   {rows.length === 0
                     ? "Scheduled subscriptions appear here on their due dates."
                     : "No rows match the status filter."}
@@ -532,10 +532,10 @@ function FlexibleTile({ rows, section, month, settledSet, onCopyPendingChange }:
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "10px 12px", borderTop: "1px solid var(--border-2)" }}>
         <button className="btn btn-soft" onClick={() => setDrafting(true)} disabled={drafting}>
-          <IconPlus size={15} /> Add one-off expense
+          <IconPlus size={16} /> Add one-off expense
         </button>
         <button className="btn btn-soft" onClick={() => navigate("/subscriptions")}>
-          <IconCreditCard size={15} /> Manage subscriptions
+          <IconCreditCard size={16} /> Manage subscriptions
         </button>
         <CopyLastMonthButton
           section={section}
@@ -578,7 +578,7 @@ function DailyRow({ r, section, month, settledSet, upd, del }: {
       <td><span className="locked-cell">{prettyDate(r.date)} {r.date.slice(0, 4)}</span></td>
       <td><span className="locked-cell">{r.category}</span></td>
       <td><span className="locked-cell num">{money2(r.amount)}</span></td>
-      <td><Link className="chip chip-cc" to={`/events/${r.event_id}`} aria-label={`Edit ${r.category} in its event`} title="Edit this from its event"><IconLock size={12} /> Event</Link></td>
+      <td><Link className="chip chip-cc" to={`/events/${r.event_id}`} aria-label={`Edit ${r.category} in its event`} title="Edit this from its event"><IconLock size={14} /> Event</Link></td>
       <td />
     </tr>
   );
@@ -588,8 +588,8 @@ function DailyRow({ r, section, month, settledSet, upd, del }: {
       <td><DateCell value={r.date} onChange={(v) => upd.mutate({ id: r.id, patch: { date: v } })} /></td>
       <td>
         {r.kind === "settlement"
-          ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--ink-2)", fontSize: 13.5, padding: "6px 8px", fontStyle: "italic" }}>
-              <IconArrowR size={13} style={{ color: "var(--c-flexible)", flex: "none" }} />{r.category}
+          ? <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--ink-2)", fontSize: 13, padding: "6px 8px", fontStyle: "italic" }}>
+              <IconArrowR size={14} style={{ color: "var(--c-flexible)", flex: "none" }} />{r.category}
             </span>
           : <CategoryInput
               value={cat}
@@ -601,7 +601,7 @@ function DailyRow({ r, section, month, settledSet, upd, del }: {
       </td>
       <td><AmountInput value={r.amount} onChange={(v) => upd.mutate({ id: r.id, patch: { amount: v ?? 0 } })} /></td>
       <td><StatusCell row={r} section={section} month={month} settledSet={settledSet} /></td>
-      <td><button className="x-btn" onClick={() => del.mutate(r.id)} aria-label="Remove"><IconX size={15} /></button></td>
+      <td><button className="x-btn" onClick={() => del.mutate(r.id)} aria-label="Remove"><IconX size={16} /></button></td>
     </tr>
   );
 }
@@ -751,7 +751,7 @@ function DailyTile({ rows, section, month, settledSet }: {
 
             {visible.length === 0 && (
               <tr>
-                <td colSpan={5} className="muted" style={{ textAlign: "center", padding: "26px 0", fontSize: 13.5 }}>
+                <td colSpan={5} className="muted" style={{ textAlign: "center", padding: "26px 0", fontSize: 13 }}>
                   {rows.length === 0
                     ? "No entries yet — add your first above."
                     : "No entries match the status filter."}
@@ -868,10 +868,10 @@ function IncomeTile({ rows, month, onCopyPendingChange }: {
                       <td><DateCell value={r.date} onChange={(v) => upd.mutate({ id: r.id, patch: { date: v } })} /></td>
                       <td><RowCategoryInput value={r.category} onChange={(v) => upd.mutate({ id: r.id, patch: { category: v } })} />{item?.nature === "from_reserve" && <span className="chip chip-paid">From {item.reserve_name ?? "reserve"}</span>}</td>
                       <td><AmountInput value={r.amount} onChange={(v) => upd.mutate({ id: r.id, patch: { amount: v ?? 0 } })} /></td>
-                      <td>{activity.isSuccess && (!item || item.nature === "normal_income") && <details className="income-row-menu"><summary aria-label="Income actions">•••</summary><button type="button" onClick={() => { if (window.confirm("Move this full income record to reserves? It will stop counting in normal income and historical Dashboard calculations.")) navigate("/reserves", { state: { convertIncome: r } }); }}>Move to reserves</button></details>}<button className="x-btn" onClick={() => del.mutate(r.id)} aria-label="Remove"><IconX size={15} /></button></td>
+                      <td>{activity.isSuccess && (!item || item.nature === "normal_income") && <details className="income-row-menu"><summary aria-label="Income actions">•••</summary><button type="button" onClick={() => { if (window.confirm("Move this full income record to reserves? It will stop counting in normal income and historical Dashboard calculations.")) navigate("/reserves", { state: { convertIncome: r } }); }}>Move to reserves</button></details>}<button className="x-btn" onClick={() => del.mutate(r.id)} aria-label="Remove"><IconX size={16} /></button></td>
                     </tr>;
                   })}
-                  {sorted.length === 0 && <tr><td colSpan={4} className="muted" style={{ textAlign: "center", padding: "26px 0", fontSize: 13.5 }}>No income logged yet — add your first above.</td></tr>}
+                  {sorted.length === 0 && <tr><td colSpan={4} className="muted" style={{ textAlign: "center", padding: "26px 0", fontSize: 13 }}>No income logged yet — add your first above.</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -915,21 +915,21 @@ function IncomeTileCard({ meta, rows, onOpen }: { meta: TileMeta; rows: Transact
         </div>
         <div>
           <div style={{ fontWeight: 700, fontSize: 16, letterSpacing: "-0.01em" }}>{meta.label}</div>
-          <div className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>{meta.tag}</div>
+          <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{meta.tag}</div>
         </div>
       </div>
-      <div className="num" style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1, color: total > 0 ? "var(--pos)" : "var(--ink)" }}>
+      <div className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1, color: total > 0 ? "var(--pos)" : "var(--ink)" }}>
         {inr(total)}
       </div>
-      <div className="muted" style={{ fontSize: 12.5, marginTop: 4, marginBottom: 12 }}>
+      <div className="muted" style={{ fontSize: 13, marginTop: 4, marginBottom: 12 }}>
         received · {rows.length} {rows.length === 1 ? "entry" : "entries"}
       </div>
       <div className="bar" style={{ opacity: 0 }} />
       <div style={{ height: 16, marginTop: 8 }} />
       <div style={{ marginTop: 14, borderTop: "1px solid var(--border-2)", paddingTop: 10,
-        display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, fontWeight: 600,
+        display: "flex", alignItems: "center", gap: 4, fontSize: 13, fontWeight: 600,
         color: "var(--pos)", pointerEvents: "none" }}>
-        <IconTrend size={13} /> Great! Keep tracking <IconChevR size={13} />
+        <IconTrend size={14} /> Great! Keep tracking <IconChevR size={14} />
       </div>
     </button>
   );
@@ -996,7 +996,7 @@ export function RecordPage({ month, setMonth }: { month: string; setMonth: (m: s
   if (isLoading) {
     return (
       <div className="content">
-        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "60px 0", color: "var(--ink-3)", fontSize: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "60px 0", color: "var(--ink-3)", fontSize: 14.5 }}>
           Loading {monthLabel(month)}…
         </div>
       </div>
@@ -1024,9 +1024,9 @@ export function RecordPage({ month, setMonth }: { month: string; setMonth: (m: s
             disabled={copyPending || budgetMut.isPending}
             aria-label="Previous month"
           >
-            <IconChevL size={15} />
+            <IconChevL size={16} />
           </button>
-          <span className="num" style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-0.01em", color: closed ? "var(--ink-3)" : "var(--ink)" }}>
+          <span className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.01em", color: closed ? "var(--ink-3)" : "var(--ink)" }}>
             {monthCode(month)}
           </span>
           <button
@@ -1036,7 +1036,7 @@ export function RecordPage({ month, setMonth }: { month: string; setMonth: (m: s
             disabled={copyPending || budgetMut.isPending}
             aria-label="Next month"
           >
-            <IconChevR size={15} />
+            <IconChevR size={16} />
           </button>
           <MonthDropdown month={month} setMonth={(m) => { setMonth(m); selectTile(null); }} disabled={copyPending || budgetMut.isPending} />
         </div>
@@ -1044,7 +1044,7 @@ export function RecordPage({ month, setMonth }: { month: string; setMonth: (m: s
 
       {closed && (
         <div className="card" style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 16px", marginBottom: 20, background: "var(--surface-2)", borderStyle: "dashed" }}>
-          <IconLock size={15} style={{ color: "var(--ink-3)" }} />
+          <IconLock size={16} style={{ color: "var(--ink-3)" }} />
           <span className="muted" style={{ fontSize: 13 }}>
             This month is marked closed for your records. You can still edit — it's a bookkeeping flag.
           </span>
@@ -1081,7 +1081,7 @@ export function RecordPage({ month, setMonth }: { month: string; setMonth: (m: s
               onClick={() => navigate(`/dashboard?month=${month}`)}
               aria-label="Go to dashboard"
             >
-            <IconDashboard size={16} style={{ color: "#fff" }} /> Dashboard <IconChevR size={15} style={{ color: "#fff" }} />
+            <IconDashboard size={16} style={{ color: "#fff" }} /> Dashboard <IconChevR size={16} style={{ color: "#fff" }} />
             </button>
           </div>
         </>
@@ -1104,13 +1104,13 @@ export function RecordPage({ month, setMonth }: { month: string; setMonth: (m: s
           {tile === "income" && (
             <div style={{ marginBottom: 18 }}>
               <button className="btn btn-soft" style={{ padding: "6px 12px", marginBottom: 16 }} onClick={() => selectTile(null)}>
-                <IconChevL size={15} /> All tiles
+                <IconChevL size={16} /> All tiles
               </button>
               <div className="card card-pad" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
                     <span className="dot" style={{ background: META.income.color, width: 10, height: 10 }} />
-                    <h2 style={{ margin: 0, fontSize: 19, fontWeight: 700, letterSpacing: "-0.02em" }}>Income</h2>
+                    <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>Income</h2>
                   </div>
                   <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>{META.income.desc}</p>
                 </div>

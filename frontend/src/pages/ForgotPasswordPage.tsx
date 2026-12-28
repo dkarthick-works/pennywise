@@ -55,7 +55,7 @@ export function ForgotPasswordPage() {
               <label htmlFor="forgot-email">Email</label>
               <div className="input-wrap input-wrap--lead">
                 <span className="input-lead" aria-hidden="true">
-                  <IconMail size={17} />
+                  <IconMail size={16} />
                 </span>
                 <input
                   id="forgot-email"

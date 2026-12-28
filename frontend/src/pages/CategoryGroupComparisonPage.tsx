@@ -38,7 +38,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="card card-pad">
       <div className="stat-lbl" style={{ marginBottom: 7 }}>{label}</div>
-      <div className="num" style={{ fontSize: 23, fontWeight: 750 }}>{value}</div>
+      <div className="num" style={{ fontSize: 22, fontWeight: 700 }}>{value}</div>
     </div>
   );
 }
@@ -71,7 +71,7 @@ function ContributionTable({
     <section className="card contribution-card" aria-labelledby="contribution-title">
       <div className="contribution-head">
         <div className="contribution-title-wrap">
-          <span className="contribution-title-icon" aria-hidden="true"><IconCategories size={24} /></span>
+          <span className="contribution-title-icon" aria-hidden="true"><IconCategories size={18} /></span>
           <div>
             <h3 id="contribution-title" className="contribution-title">{groupName} spending</h3>
             <p>Where this group’s {monthLabel(month)} spend came from.</p>
@@ -157,7 +157,7 @@ function HistoryBars({
             aria-label={`${monthLabel(bucket.month)}, ${inr(bucket.total)}, ${bucket.transaction_count} transactions. View transactions.`}
             style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", minWidth: 34 }}
           >
-            <span className="muted num" style={{ display: "block", fontSize: 10, marginBottom: 6, whiteSpace: "nowrap" }}>
+            <span className="muted num" style={{ display: "block", fontSize: 12, marginBottom: 6, whiteSpace: "nowrap" }}>
               {inr(bucket.total)}
             </span>
             <span
@@ -170,7 +170,7 @@ function HistoryBars({
                 border: isAnchor ? "none" : "1px solid color-mix(in oklch, var(--accent) 35%, transparent)",
               }}
             />
-            <span style={{ display: "block", fontSize: 11, fontWeight: isAnchor ? 750 : 600, marginTop: 8, color: isAnchor ? "var(--ink)" : "var(--ink-3)" }}>
+            <span style={{ display: "block", fontSize: 12, fontWeight: isAnchor ? 700 : 600, marginTop: 8, color: isAnchor ? "var(--ink)" : "var(--ink-3)" }}>
               {monthLabel(bucket.month).split(" ")[0].slice(0, 3)}
             </span>
           </button>
@@ -223,7 +223,7 @@ export function CategoryGroupComparisonPage({ month }: { month: string }) {
   return (
     <div className="content fade-in">
       <button className="btn btn-soft" style={{ padding: "6px 12px", marginBottom: 16 }} onClick={() => navigate("/dashboard#category-groups")}>
-        <IconChevL size={15} /> Dashboard
+        <IconChevL size={16} /> Dashboard
       </button>
 
       <div className="page-head">
@@ -269,7 +269,7 @@ export function CategoryGroupComparisonPage({ month }: { month: string }) {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 20 }}>
               <div>
                 <div className="stat-lbl">{monthLabel(anchor.month)}</div>
-                <div className="num" style={{ fontSize: 34, fontWeight: 800, marginTop: 5 }}>{inr(anchor.total)}</div>
+                <div className="num" style={{ fontSize: 28, fontWeight: 700, marginTop: 5 }}>{inr(anchor.total)}</div>
                 <div className="muted" style={{ marginTop: 6, fontSize: 13 }}>{comparisonText(anchor, previous)}</div>
               </div>
               <div className="seg" aria-label="Comparison range">
@@ -300,7 +300,7 @@ export function CategoryGroupComparisonPage({ month }: { month: string }) {
           <section className="card group-mapping-card" aria-labelledby="group-mapping-title">
             <div className="group-mapping-identity">
               <span className="group-mapping-icon" aria-hidden="true">
-                <IconCategories size={23} />
+                <IconCategories size={18} />
               </span>
               <h2 id="group-mapping-title" className="group-mapping-name">{group.group_name}</h2>
               <p className="group-mapping-note">Historical results use the categories currently included in this group.</p>

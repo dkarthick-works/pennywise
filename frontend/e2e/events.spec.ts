@@ -71,7 +71,7 @@ for (const viewport of [{ name: "desktop", width: 1440, height: 1000 }, { name: 
     if (viewport.name === "mobile") await page.getByRole("button", { name: "Menu", exact: true }).click();
     await page.getByRole("button", { name: "Events", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Events", exact: true })).toBeVisible();
-    await page.getByRole("link", { name: "+ Create event", exact: true }).click();
+    await page.getByRole("link", { name: "Create event", exact: true }).click();
     await page.getByLabel("Event name", { exact: true }).fill("Vehicle service");
     await expect(page.getByRole("checkbox")).toBeHidden();
     await page.getByRole("button", { name: "Add cost item", exact: true }).click();
@@ -124,7 +124,7 @@ for (const viewport of [{ name: "desktop", width: 1440, height: 1000 }, { name: 
     await expect(page).toHaveURL(/\/events\/event-1\/edit\?focus=costs$/);
     await page.goBack();
     // force: the stretched name link intentionally covers the card text.
-    await card.getByText("Budget result", { exact: true }).click({ force: true });
+    await card.getByText(/under budget/).click({ force: true });
     await expect(page).toHaveURL(/\/events\/event-1$/);
     await page.getByRole("link", { name: /Back to events/ }).click();
     await expect(page).toHaveURL(/\/events\?status=all$/);

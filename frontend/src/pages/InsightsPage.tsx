@@ -7,22 +7,20 @@ function TierCard({
   label,
   multiplier,
   amount,
-  muted,
 }: {
   label: string;
   multiplier: number;
   amount: number;
-  muted?: boolean;
 }) {
   return (
     <div className="card card-pad">
-      <div className="stat-lbl" style={{ textTransform: "uppercase", letterSpacing: "0.06em", fontSize: 11, marginBottom: 8 }}>
+      <div className="stat-lbl" style={{ textTransform: "uppercase", letterSpacing: "0.06em", fontSize: 12, marginBottom: 8 }}>
         {label}
       </div>
-      <div className="num" style={{ fontSize: muted ? 22 : 25, fontWeight: 700, letterSpacing: "-0.02em" }}>
+      <div className="num" style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>
         {inr(amount)}
       </div>
-      <p className="muted" style={{ fontSize: 12.5, margin: "8px 0 0" }}>
+      <p className="muted" style={{ fontSize: 13, margin: "8px 0 0" }}>
         {multiplier} months × essential spend
       </p>
     </div>
@@ -70,23 +68,23 @@ export function InsightsPage() {
                   flexShrink: 0,
                 }}
               >
-                <IconShield size={22} />
+                <IconShield size={18} />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div
                   className="stat-lbl"
-                  style={{ textTransform: "uppercase", letterSpacing: "0.06em", fontSize: 11, marginBottom: 6 }}
+                  style={{ textTransform: "uppercase", letterSpacing: "0.06em", fontSize: 12, marginBottom: 6 }}
                 >
                   Emergency fund target
                 </div>
-                <div className="num" style={{ fontSize: 30, fontWeight: 700, letterSpacing: "-0.025em", lineHeight: 1.15 }}>
+                <div className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.025em", lineHeight: 1.15 }}>
                   {inr(comfort.amount)}
                 </div>
                 <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>
                   {comfort.multiplier} months × {inr(seed)} · highest Essential spend (last 3 months)
                 </p>
                 {seed === 0 && (
-                  <p className="muted" style={{ fontSize: 12.5, margin: "8px 0 0" }}>
+                  <p className="muted" style={{ fontSize: 13, margin: "8px 0 0" }}>
                     Add Essential transactions to calculate your emergency fund target.
                   </p>
                 )}
@@ -95,8 +93,8 @@ export function InsightsPage() {
           </div>
 
           <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
-            <TierCard label="Bare" multiplier={bare.multiplier} amount={bare.amount} muted />
-            <TierCard label="Luxury" multiplier={luxury.multiplier} amount={luxury.amount} muted />
+            <TierCard label="Bare" multiplier={bare.multiplier} amount={bare.amount} />
+            <TierCard label="Luxury" multiplier={luxury.multiplier} amount={luxury.amount} />
           </div>
         </>
       )}

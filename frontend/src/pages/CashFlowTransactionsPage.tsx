@@ -30,8 +30,8 @@ function SignedStat({
       <div
         className="num"
         style={{
-          fontSize: 24,
-          fontWeight: 800,
+          fontSize: 22,
+          fontWeight: 700,
           letterSpacing: "-0.03em",
           color: amount >= 0 ? "var(--pos)" : "var(--neg)",
         }}
@@ -117,7 +117,7 @@ export function CashFlowTransactionsPage({
         style={{ padding: "6px 12px", marginBottom: 16 }}
         onClick={() => navigate(`/dashboard?month=${month}`)}
       >
-        <IconChevL size={15} /> Dashboard
+        <IconChevL size={16} /> Dashboard
       </button>
 
       <div className="page-head">
@@ -131,7 +131,7 @@ export function CashFlowTransactionsPage({
         <div className="cash-flow-stats-grid">
           <div className="cash-flow-stats-item">
             <div className="stat-lbl" style={{ marginBottom: 4 }}>Cash out</div>
-            <div className="num" style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em" }}>
+            <div className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.03em" }}>
               {isLoading || isError ? "—" : inr(total)}
             </div>
           </div>
@@ -202,7 +202,7 @@ export function CashFlowTransactionsPage({
                   <span
                     className="num"
                     aria-label={`${group.label} subtotal`}
-                    style={{ fontSize: 18, fontWeight: 800, color: "var(--ink)" }}
+                    style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)" }}
                   >
                     {inr(group.subtotal)}
                   </span>

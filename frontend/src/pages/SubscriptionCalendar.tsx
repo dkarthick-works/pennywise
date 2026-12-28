@@ -70,7 +70,7 @@ export function SubscriptionCalendar({ today, subs, month, setMonth, renderEdito
           <div className="msel">
             <button className="arw" aria-label="Previous month" disabled={month === "1000-01"}
               onClick={() => navigate(shiftMonth(month, -1))}><IconChevL size={18} /></button>
-            <label className="lbl">{monthLabel(month)} <IconChevD size={15} />
+            <label className="lbl">{monthLabel(month)} <IconChevD size={16} />
               <select aria-label="Calendar month" value={month} onChange={e => navigate(e.target.value)}>
                 {MONTH_NAMES.map((name, i) => <option key={name} value={`${year}-${String(i + 1).padStart(2, "0")}`}>{name} {year}</option>)}
               </select>

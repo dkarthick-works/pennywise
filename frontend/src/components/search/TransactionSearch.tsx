@@ -87,7 +87,7 @@ export function TransactionSearch() {
               }}
               style={{ width: 40, height: 40, right: 3, padding: 0, justifyContent: "center" }}
             >
-              <IconX size={17} aria-hidden="true" />
+              <IconX size={16} aria-hidden="true" />
             </button>
           )}
         </div>

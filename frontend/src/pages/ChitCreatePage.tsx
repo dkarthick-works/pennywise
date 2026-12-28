@@ -45,7 +45,7 @@ export function ChitCreatePage() {
         style={{ padding: "6px 12px", marginBottom: 16 }}
         onClick={() => navigate("/chits")}
       >
-        <IconChevL size={15} /> All chits
+        <IconChevL size={16} /> All chits
       </button>
 
       <div className="page-head">

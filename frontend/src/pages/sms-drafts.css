@@ -1,5 +1,5 @@
 .sms-drafts { max-width: 1080px; }
-.sms-drafts h2 { font-size: 18px; font-weight: 650; margin: 0 0 8px; overflow-wrap: anywhere; }
+.sms-drafts h2 { font-size: 16px; font-weight: 600; margin: 0 0 8px; overflow-wrap: anywhere; }
 .sms-drafts p { line-height: 1.6; }
 .sms-meta { color: var(--ink-2); font-size: 13px; margin: 6px 0 14px; }
 .sms-meta a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }

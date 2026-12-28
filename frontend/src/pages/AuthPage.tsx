@@ -83,7 +83,7 @@ export function AuthPage() {
             <label>Email</label>
             <div className="input-wrap input-wrap--lead">
               <span className="input-lead" aria-hidden="true">
-                <IconMail size={17} />
+                <IconMail size={16} />
               </span>
               <input
                 className={"input" + (errors.email ? " err" : "")}
@@ -98,7 +98,7 @@ export function AuthPage() {
             <label>Password</label>
             <div className="input-wrap input-wrap--lead">
               <span className="input-lead" aria-hidden="true">
-                <IconLock size={17} />
+                <IconLock size={16} />
               </span>
               <input
                 className={"input" + (errors.pw ? " err" : "")}
