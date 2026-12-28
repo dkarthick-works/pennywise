@@ -89,7 +89,7 @@ function AssignRow({
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-        <span style={{ fontWeight: 600, fontSize: 14 }}>{text}</span>
+        <span style={{ fontWeight: 600, fontSize: 14.5 }}>{text}</span>
 
         {groups.length > 0 && (
           <div className="seg" style={{ flex: "none" }}>
@@ -139,7 +139,7 @@ function AssignRow({
         </div>
       )}
 
-      {err && <span style={{ color: "var(--neg)", fontSize: 12.5, width: "100%" }}>{err}</span>}
+      {err && <span style={{ color: "var(--neg)", fontSize: 13, width: "100%" }}>{err}</span>}
     </div>
   );
 }
@@ -218,7 +218,7 @@ function AddCategoryTextControl({
                   onClick={() => add.mutate(text)}
                 >
                   <span>{text}</span>
-                  <span className="category-group-add-icon" aria-hidden="true"><IconPlus size={15} className="category-group-icon" /></span>
+                  <span className="category-group-add-icon" aria-hidden="true"><IconPlus size={16} className="category-group-icon" /></span>
                 </button>
               </li>
             ))}
@@ -370,7 +370,7 @@ function CustomGroupCard({
   return (
     <div className="card card-pad" style={{ marginTop: 16 }}>
       <h3 className="card-h" style={{ marginBottom: 4 }}>Custom groups</h3>
-      <p className="muted" style={{ fontSize: 12.5, margin: "0 0 12px" }}>
+      <p className="muted" style={{ fontSize: 13, margin: "0 0 12px" }}>
         Create an optional group, then open Groups to search your transaction text and add labels.
       </p>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -391,7 +391,7 @@ function CustomGroupCard({
           Create group
         </button>
       </div>
-      {err && <p style={{ color: "var(--neg)", fontSize: 12.5, margin: "8px 0 0" }}>{err}</p>}
+      {err && <p style={{ color: "var(--neg)", fontSize: 13, margin: "8px 0 0" }}>{err}</p>}
     </div>
   );
 }
@@ -454,7 +454,7 @@ export function CategoriesPage() {
       {tab === "unmapped" ? (
         <div className="card card-pad">
           <h3 className="card-h" style={{ marginBottom: 4 }}>Unmapped category text</h3>
-          <p className="muted" style={{ fontSize: 12.5, margin: "0 0 16px" }}>
+          <p className="muted" style={{ fontSize: 13, margin: "0 0 16px" }}>
             These labels appear in your transactions but are not assigned to any group yet.
           </p>
 

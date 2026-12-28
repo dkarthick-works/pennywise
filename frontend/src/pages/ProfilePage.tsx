@@ -38,8 +38,8 @@ export function ProfilePage() {
         <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 20 }}>
           <div className="avatar" style={{ width: 60, height: 60, fontSize: 22 }}>{userInitials}</div>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 18 }}>{displayName || email.split("@")[0]}</div>
-            <div className="muted" style={{ fontSize: 13.5 }}>{email}</div>
+            <div style={{ fontWeight: 700, fontSize: 16 }}>{displayName || email.split("@")[0]}</div>
+            <div className="muted" style={{ fontSize: 13 }}>{email}</div>
           </div>
         </div>
 
@@ -63,7 +63,7 @@ export function ProfilePage() {
           </button>
           {saved && (
             <span style={{ color: "var(--pos)", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 5 }}>
-              <IconCheck size={15} /> Saved
+              <IconCheck size={16} /> Saved
             </span>
           )}
         </div>
@@ -72,7 +72,7 @@ export function ProfilePage() {
       {/* Change password is handled by Goauth (forgot-password flow). */}
       <div className="card card-pad" style={{ marginBottom: 18 }}>
         <h3 className="card-h" style={{ marginBottom: 4 }}>
-          <IconLock size={15} /> Change password
+          <IconLock size={16} /> Change password
         </h3>
         <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
           Use the "Forgot password" flow from the login screen to set a new password.

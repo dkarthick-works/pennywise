@@ -29,7 +29,7 @@ export function CategoryGroupPage({ month }: { month: string }) {
         style={{ padding: "6px 12px", marginBottom: 16 }}
         onClick={() => navigate("/dashboard#category-groups")}
       >
-        <IconChevL size={15} /> Dashboard
+        <IconChevL size={16} /> Dashboard
       </button>
 
       <div className="page-head">
@@ -54,7 +54,7 @@ export function CategoryGroupPage({ month }: { month: string }) {
           style={{ minWidth: 220, padding: "14px 18px", textAlign: "right" }}
         >
           <div className="stat-lbl" style={{ marginBottom: 4 }}>Group total</div>
-          <div className="num" style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em" }}>
+          <div className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.03em" }}>
             {inr(data?.total ?? 0)}
           </div>
         </div>

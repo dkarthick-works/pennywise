@@ -145,7 +145,7 @@ export function LentDetailPage() {
           style={{ padding: "6px 12px", marginBottom: 16 }}
           onClick={() => navigate("/lents")}
         >
-          <IconChevL size={15} /> Lent
+          <IconChevL size={16} /> Lent
         </button>
         <p style={{ color: "var(--neg)", fontSize: 13 }}>Could not load this lent.</p>
       </div>
@@ -162,7 +162,7 @@ export function LentDetailPage() {
         style={{ padding: "6px 12px", marginBottom: 16 }}
         onClick={() => navigate("/lents")}
       >
-        <IconChevL size={15} /> Lent
+        <IconChevL size={16} /> Lent
       </button>
 
       <div className="page-head">
@@ -177,28 +177,28 @@ export function LentDetailPage() {
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <div className="card card-pad" style={{ minWidth: 140, padding: "12px 16px", textAlign: "right" }}>
             <div className="stat-lbl" style={{ marginBottom: 4 }}>Principal</div>
-            <div className="num" style={{ fontSize: 20, fontWeight: 700 }}>{inr(lent.amount)}</div>
+            <div className="num" style={{ fontSize: 22, fontWeight: 700 }}>{inr(lent.amount)}</div>
           </div>
           <div className="card card-pad" style={{ minWidth: 140, padding: "12px 16px", textAlign: "right" }}>
             <div className="stat-lbl" style={{ marginBottom: 4 }}>Repaid</div>
-            <div className="num" style={{ fontSize: 20, fontWeight: 700 }}>{inr(lent.repaid_total)}</div>
+            <div className="num" style={{ fontSize: 22, fontWeight: 700 }}>{inr(lent.repaid_total)}</div>
           </div>
           <div className="card card-pad" style={{ minWidth: 140, padding: "12px 16px", textAlign: "right" }}>
             <div className="stat-lbl" style={{ marginBottom: 4 }}>Outstanding</div>
-            <div className="num" style={{ fontSize: 20, fontWeight: 800 }}>{inr(lent.outstanding)}</div>
+            <div className="num" style={{ fontSize: 22, fontWeight: 700 }}>{inr(lent.outstanding)}</div>
           </div>
         </div>
       </div>
 
       {lent.note && (
-        <p className="muted" style={{ marginTop: -8, marginBottom: 18, fontSize: 13.5 }}>
+        <p className="muted" style={{ marginTop: -8, marginBottom: 18, fontSize: 13 }}>
           {lent.note}
         </p>
       )}
 
       {/* Edit lent */}
       <div className="card card-pad" style={{ marginBottom: 18 }}>
-        <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>Edit lent</div>
+        <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 12 }}>Edit lent</div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -293,7 +293,7 @@ export function LentDetailPage() {
 
       {/* Repayments */}
       <div className="card" style={{ overflow: "hidden", marginBottom: 18 }}>
-        <div style={{ padding: "14px 18px", borderBottom: "1px solid var(--border-2)", fontWeight: 700, fontSize: 14 }}>
+        <div style={{ padding: "14px 18px", borderBottom: "1px solid var(--border-2)", fontWeight: 700, fontSize: 14.5 }}>
           Repayments
         </div>
         {repayments.length === 0 ? (
@@ -422,7 +422,7 @@ export function LentDetailPage() {
       {/* Record repayment — hidden when settled */}
       {canRepay && (
         <div className="card card-pad">
-          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>Record repayment</div>
+          <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 12 }}>Record repayment</div>
           <form
             onSubmit={(e) => {
               e.preventDefault();

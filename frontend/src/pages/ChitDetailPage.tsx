@@ -100,7 +100,7 @@ export function ChitDetailPage() {
           className="btn btn-soft chit-back"
           onClick={() => navigate("/chits")}
         >
-          <IconChevL size={15} /> All chits
+          <IconChevL size={16} /> All chits
         </button>
         <p className="err-msg" style={{ marginTop: 16 }}>Could not load this chit.</p>
       </div>
@@ -118,7 +118,7 @@ export function ChitDetailPage() {
         className="btn btn-soft chit-back"
         onClick={() => navigate("/chits")}
       >
-        <IconChevL size={15} /> All chits
+        <IconChevL size={16} /> All chits
       </button>
 
       <div className="page-head">
@@ -147,7 +147,7 @@ export function ChitDetailPage() {
           onClick={() => exportChitMut.mutate()}
           disabled={exportChitMut.isPending}
         >
-          <IconExport size={15} /> {exportChitMut.isPending ? "Exporting..." : "Export JSON"}
+          <IconExport size={16} /> {exportChitMut.isPending ? "Exporting..." : "Export JSON"}
         </button>
         <button
           type="button"

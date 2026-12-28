@@ -80,7 +80,7 @@ export function BudgetAmountInput({
         />
       </div>
       {message ? (
-        <div className="muted" style={{ fontSize: 11.5, color: "var(--neg)", marginTop: 4 }}>{message}</div>
+        <div className="muted" style={{ fontSize: 12, color: "var(--neg)", marginTop: 4 }}>{message}</div>
       ) : null}
     </div>
   );

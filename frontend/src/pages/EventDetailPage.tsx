@@ -9,6 +9,7 @@ import { eventsReturnPath, savedEventInput } from "../lib/events";
 import { EventStatusChip, EventSummary, eventAccountingNote, eventSyncNote } from "../components/events/EventSummary";
 import { prettyDate } from "../lib/dates";
 import { money2 } from "../lib/money";
+import { IconChevL } from "../components/ui/Icons";
 import { DateField } from "../components/ui/DateField";
 
 const fullDate = (iso: string) => `${prettyDate(iso)} ${iso.slice(0, 4)}`;
@@ -117,7 +118,7 @@ function EventWorkspace({ id }: { id: string }) {
 
   const unavailableMessage = query.error instanceof EventsApiError && query.error.status === 404 ? "This event is no longer available." : "Could not load this event.";
   return <div className="content fade-in events-page">
-    <Link className="btn btn-soft" to={back}>← Back to events</Link>
+    <Link className="btn btn-soft" to={back}><IconChevL size={16} /> Back to events</Link>
     {!event ? query.isPending ? <p role="status">Loading event…</p> : <div role="alert"><p>{unavailableMessage}</p><button className="btn btn-soft" onClick={() => void query.refetch()}>Retry</button></div> : <>
       <div className="page-head event-workspace-head">
         <div><h1 className="page-title">{event.name}</h1><p className="page-sub">{event.target_date ? `Target date · ${fullDate(event.target_date)}` : "Date not set"}</p></div>

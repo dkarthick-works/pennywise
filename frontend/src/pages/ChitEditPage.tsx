@@ -110,7 +110,7 @@ export function ChitEditPage() {
           style={{ padding: "6px 12px", marginBottom: 16 }}
           onClick={() => navigate("/chits")}
         >
-          <IconChevL size={15} /> All chits
+          <IconChevL size={16} /> All chits
         </button>
         <p style={{ color: "var(--neg)", fontSize: 13, marginTop: 16 }}>Could not load this chit.</p>
       </div>
@@ -125,7 +125,7 @@ export function ChitEditPage() {
         style={{ padding: "6px 12px", marginBottom: 16 }}
         onClick={() => navigate(`/chits/${id}`)}
       >
-        <IconChevL size={15} /> Back to chit
+        <IconChevL size={16} /> Back to chit
       </button>
 
       <div className="page-head">

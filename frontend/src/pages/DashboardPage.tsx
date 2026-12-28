@@ -20,11 +20,11 @@ function MonthSelector({ month, setMonth }: { month: string; setMonth: (m: strin
   return (
     <div className="msel">
       <button className="arw" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month">
-        <IconChevL size={17} />
+        <IconChevL size={16} />
       </button>
       <span className="lbl">{monthLabel(month)}</span>
       <button className="arw" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Next month">
-        <IconChevR size={17} />
+        <IconChevR size={16} />
       </button>
     </div>
   );
@@ -89,9 +89,9 @@ function CreditBlockButton({
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 14 }}>
         <div>
           <div className="stat-lbl" style={{ color: "var(--ink)", fontWeight: 700, marginBottom: 3 }}>{label}</div>
-          <div className="muted" style={{ fontSize: 11.5 }}>{sub} · {countText}</div>
+          <div className="muted" style={{ fontSize: 12 }}>{sub} · {countText}</div>
         </div>
-        <div className="num" style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1, color: "var(--ink)" }}>
+        <div className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1, color: "var(--ink)" }}>
           {inr(amount)}
         </div>
       </div>
@@ -109,18 +109,18 @@ function CreditBlockButton({
           >
             <i style={{ width: `${progress}%`, background: color }} />
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 7, fontSize: 11.5 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 7, fontSize: 12 }}>
             <span className="muted num">{money2(amount)} of {money2(threshold!)}</span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
               <span className="num" style={{ fontWeight: 700, color }}>{statusText}</span>
-              <IconChevR size={13} style={{ color: "var(--ink-3)", flex: "none" }} />
+              <IconChevR size={14} style={{ color: "var(--ink-3)", flex: "none" }} />
             </span>
           </div>
         </>
       ) : (
-        <div className="muted" style={{ fontSize: 11.5, marginTop: 8, display: "flex", justifyContent: "flex-end" }}>
+        <div className="muted" style={{ fontSize: 12, marginTop: 8, display: "flex", justifyContent: "flex-end" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            View <IconChevR size={13} style={{ color: "var(--ink-3)", flex: "none" }} />
+            View <IconChevR size={14} style={{ color: "var(--ink-3)", flex: "none" }} />
           </span>
         </div>
       )}
@@ -188,8 +188,8 @@ function CreditUsageCard({
                 border: "1px dashed var(--border)",
               }}
             >
-              <div style={{ fontWeight: 650, fontSize: 13.5, marginBottom: 4 }}>Statement cycle</div>
-              <p className="muted" style={{ fontSize: 12.5, margin: "0 0 10px" }}>
+              <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>Statement cycle</div>
+              <p className="muted" style={{ fontSize: 13, margin: "0 0 10px" }}>
                 Set your statement date to see statement-cycle spend.
               </p>
               <button type="button" className="btn btn-soft" onClick={() => navigate("/settings#credit-billing-cycle")}>
@@ -390,9 +390,9 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
             <MonthSelector month={month} setMonth={setMonth} />
           ) : (
             <div className="msel">
-              <button className="arw" onClick={() => setMonth(shiftMonth(month, -12))}><IconChevL size={17} /></button>
+              <button className="arw" onClick={() => setMonth(shiftMonth(month, -12))}><IconChevL size={16} /></button>
               <span className="lbl">{year}</span>
-              <button className="arw" onClick={() => setMonth(shiftMonth(month, 12))}><IconChevR size={17} /></button>
+              <button className="arw" onClick={() => setMonth(shiftMonth(month, 12))}><IconChevR size={16} /></button>
             </div>
           )}
         </div>
@@ -410,9 +410,9 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
                     background: "oklch(0.95 0.03 265)",
                     display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
                   }}>
-                    <IconTrend size={22} style={{ color: "var(--c-flexible)" }} />
+                    <IconTrend size={18} style={{ color: "var(--c-flexible)" }} />
                   </div>
-                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 750, color: "var(--ink)", letterSpacing: "-0.01em", lineHeight: 1.2 }}>
+                  <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--ink)", letterSpacing: "-0.01em", lineHeight: 1.2 }}>
                     Monthly Cost
                   </h2>
                 </div>
@@ -420,7 +420,7 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
                   by transaction date
                 </span>
               </div>
-              <p className="muted" style={{ fontSize: 12.5, margin: "0 0 14px" }}>What you incurred, regardless of when paid.</p>
+              <p className="muted" style={{ fontSize: 13, margin: "0 0 14px" }}>What you incurred, regardless of when paid.</p>
               <div
                 style={{
                   margin: "0 0 10px",
@@ -434,12 +434,12 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
                 }}
               >
                 <div className="stat-lbl" style={{ color: "var(--ink)", fontWeight: 700, marginBottom: 2 }}>Spent this month</div>
-                <div className="muted" style={{ fontSize: 11.5, marginBottom: 10 }}>cash + credit</div>
+                <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>cash + credit</div>
                 <div
                   className="num"
                   style={{
-                    fontSize: "clamp(1.5rem, 14cqi, 3.25rem)",
-                    fontWeight: 800,
+                    fontSize: "clamp(22px, 14cqi, 28px)",
+                    fontWeight: 700,
                     letterSpacing: "-0.03em",
                     lineHeight: 1,
                     color: "var(--ink)",
@@ -466,9 +466,9 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
                     background: "var(--accent-soft)",
                     display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
                   }}>
-                    <IconWallet size={22} style={{ color: "var(--accent)" }} />
+                    <IconWallet size={18} style={{ color: "var(--accent)" }} />
                   </div>
-                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 750, color: "var(--ink)", letterSpacing: "-0.01em", lineHeight: 1.2 }}>
+                  <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--ink)", letterSpacing: "-0.01em", lineHeight: 1.2 }}>
                     Cash Flow
                   </h2>
                 </div>
@@ -476,7 +476,7 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
                   by payment date
                 </span>
               </div>
-              <p className="muted" style={{ fontSize: 12.5, margin: "0 0 14px" }}>Cash that actually moved this month.</p>
+              <p className="muted" style={{ fontSize: 13, margin: "0 0 14px" }}>Cash that actually moved this month.</p>
               <div
                 style={{
                   margin: "0 0 10px",
@@ -490,12 +490,12 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
                 }}
               >
                 <div className="stat-lbl" style={{ color: "var(--ink)", fontWeight: 700, marginBottom: 2 }}>Cash out</div>
-                <div className="muted" style={{ fontSize: 11.5, marginBottom: 10 }}>cash + settlements</div>
+                <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>cash + settlements</div>
                 <div
                   className="num"
                   style={{
-                    fontSize: "clamp(1.5rem, 14cqi, 3.25rem)",
-                    fontWeight: 800,
+                    fontSize: "clamp(22px, 14cqi, 28px)",
+                    fontWeight: 700,
                     letterSpacing: "-0.03em",
                     lineHeight: 1,
                     color: "var(--ink)",
@@ -547,9 +547,9 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
                     <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-2)" }}>
                       Daily average{dailyAvg.soFar ? " so far" : ""}
                     </div>
-                    <div className="num" style={{ fontSize: 27, fontWeight: 750, letterSpacing: "-0.02em", lineHeight: 1.2, color: "var(--ink)" }}>
+                    <div className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.2, color: "var(--ink)" }}>
                       {inr(dailyAvg.avg)}
-                      <span className="muted" style={{ fontSize: 14, fontWeight: 600, letterSpacing: 0 }}>/day</span>
+                      <span className="muted" style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: 0 }}>/day</span>
                     </div>
                     <div className="muted" style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>
                       {inr(dailyByDayTotal)} total
@@ -585,14 +585,14 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
             {sectionCards.map((s) => (
               <div key={s.k} className="card card-pad">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 14 }}>
-                  <span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 14 }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 14.5 }}>
                     <span className="dot" style={{ background: s.color }} />{s.label}
                   </span>
                   <span className="muted" style={{ fontSize: 12, whiteSpace: "nowrap", flex: "none" }}>
                     {Math.round(s.pctOfTotal)}% of spend
                   </span>
                 </div>
-                <div className="num" style={{ fontSize: 25, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1, marginBottom: 14 }}>
+                <div className="num" style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.1, marginBottom: 14 }}>
                   {inr(s.spent)}
                 </div>
                 <div className="bar">
@@ -618,7 +618,7 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
             <div id="category-groups" className="card card-pad">
               <div>
                 <h3 className="card-h" style={{ margin: 0 }}>Category Groups</h3>
-                <span className="muted" style={{ display: "block", fontSize: 12.5, marginTop: 4 }}>
+                <span className="muted" style={{ display: "block", fontSize: 13, marginTop: 4 }}>
                   Custom group spend for {monthLabel(month)}
                 </span>
               </div>
@@ -655,7 +655,7 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 7, maxHeight: 240, overflow: "auto" }}>
                         {groupSpend.map((g) => (
-                          <label key={g.group_id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5 }}>
+                          <label key={g.group_id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
                             <input
                               type="checkbox"
                               checked={selectedGroupIdSet.has(g.group_id)}
@@ -668,7 +668,7 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
                       </div>
                     </div>
                   </details>
-                  <span className="muted" style={{ fontSize: 12.5 }}>
+                  <span className="muted" style={{ fontSize: 13 }}>
                     Groups can overlap when the same category text is mapped more than once.
                   </span>
                 </div>
@@ -688,10 +688,10 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
                         aria-label={`View ${g.group_name} transactions`}
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12 }}>
-                          <span style={{ fontWeight: 650, fontSize: 14 }}>{g.group_name}</span>
+                          <span style={{ fontWeight: 600, fontSize: 14.5 }}>{g.group_name}</span>
                           <IconChevR size={14} style={{ color: "var(--ink-3)" }} />
                         </div>
-                        <div className="num" style={{ fontSize: 24, fontWeight: 750, letterSpacing: "-0.02em", marginBottom: 13 }}>
+                        <div className="num" style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em", marginBottom: 13 }}>
                           {inr(g.total)}
                         </div>
                         <div className="bar">
@@ -717,7 +717,7 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
             ] as { l: string; v: string; c: string; small?: boolean }[]).map((s, i) => (
               <div key={i} className="card card-pad">
                 <div className="stat-lbl" style={{ marginBottom: 6 }}>{s.l}</div>
-                <div className="num" style={{ fontSize: s.small ? 22 : 27, fontWeight: 700, letterSpacing: "-0.02em", color: s.c }}>
+                <div className="num" style={{ fontSize: s.small ? 22 : 28, fontWeight: 700, letterSpacing: "-0.02em", color: s.c }}>
                   {s.v}
                 </div>
               </div>
@@ -727,7 +727,7 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
           <div className="card card-pad">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
               <h3 className="card-h">Spend per month · {year}</h3>
-              <div style={{ display: "flex", gap: 16, fontSize: 12.5 }} className="muted">
+              <div style={{ display: "flex", gap: 16, fontSize: 13 }} className="muted">
                 Income this year <b className="num" style={{ color: "var(--pos)" }}>{inr(totalIncome)}</b>
               </div>
             </div>
@@ -740,8 +740,8 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
               <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
                 {topCats.map((c, i) => (
                   <div key={i}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5, marginBottom: 5 }}>
-                      <span style={{ fontWeight: 500 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 5 }}>
+                      <span style={{ fontWeight: 400 }}>
                         <span className="muted num" style={{ marginRight: 8 }}>{String(i + 1).padStart(2, "0")}</span>
                         {c.category}
                       </span>
@@ -772,7 +772,7 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
                     return (
                       <div key={l} style={{ display: "flex", alignItems: "center", gap: 9 }}>
                         <span className="dot" style={{ background: `var(--c-${key})`, width: 10, height: 10 }} />
-                        <span style={{ fontSize: 13, fontWeight: 500, flex: 1 }}>{l}</span>
+                        <span style={{ fontSize: 13, fontWeight: 400, flex: 1 }}>{l}</span>
                         <span className="num" style={{ fontSize: 13, fontWeight: 600 }}>{inr(yearSplit[key])}</span>
                       </div>
                     );

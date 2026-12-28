@@ -251,7 +251,7 @@ export function RecordEntryPage({
   if (isLoading) {
     return (
       <div className="content">
-        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "60px 0", color: "var(--ink-3)", fontSize: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "60px 0", color: "var(--ink-3)", fontSize: 14.5 }}>
           Loading {monthLabel(month)}…
         </div>
       </div>
@@ -267,7 +267,7 @@ export function RecordEntryPage({
           style={{ padding: "6px 12px", marginBottom: 16 }}
           onClick={() => navigate("/record")}
         >
-          <IconChevL size={15} /> All tiles
+          <IconChevL size={16} /> All tiles
         </button>
         <div className="card card-pad" style={{ color: "var(--neg)" }}>
           {error instanceof Error ? error.message : "Could not open month"}
@@ -287,7 +287,7 @@ export function RecordEntryPage({
         onClick={() => navigate("/record")}
         disabled={pending}
       >
-        <IconChevL size={15} /> All tiles
+        <IconChevL size={16} /> All tiles
       </button>
 
       <div className="page-head">
@@ -301,7 +301,7 @@ export function RecordEntryPage({
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20, flexWrap: "wrap" }}>
-        <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--ink-3)" }}>
+        <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--ink-3)" }}>
           Open month
         </span>
         <button
@@ -311,7 +311,7 @@ export function RecordEntryPage({
           disabled={pending}
           aria-label="Previous month"
         >
-          <IconChevL size={15} />
+          <IconChevL size={16} />
         </button>
         <span className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.01em" }}>
           {monthCode(month)}
@@ -323,7 +323,7 @@ export function RecordEntryPage({
           disabled={pending}
           aria-label="Next month"
         >
-          <IconChevR size={15} />
+          <IconChevR size={16} />
         </button>
         <MonthDropdown month={month} setMonth={changeMonth} disabled={pending} />
       </div>
@@ -354,7 +354,7 @@ export function RecordEntryPage({
                     disabled={pending}
                     onClick={cycleSection}
                     style={{
-                      background: "var(--accent)",
+                      background: "var(--accent-strong)",
                       color: "var(--on-accent, #fff)",
                       fontWeight: 700,
                       border: "none",
@@ -460,7 +460,7 @@ export function RecordEntryPage({
 
       <div className="card" style={{ overflow: "hidden" }}>
         {sessionTransactions.length === 0 ? (
-          <div className="muted" style={{ padding: "22px 14px", textAlign: "center", fontSize: 13.5 }}>
+          <div className="muted" style={{ padding: "22px 14px", textAlign: "center", fontSize: 13 }}>
             Entries you save here show up in this list until you leave the page.
           </div>
         ) : (
@@ -571,7 +571,7 @@ export function RecordEntryPage({
                           aria-label="Remove"
                           onClick={() => removeRow(r.id, r.date)}
                         >
-                          <IconX size={15} />
+                          <IconX size={16} />
                         </button>
                       </td>
                     </tr>

@@ -95,7 +95,7 @@ export function MonthDropdown({
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <IconChevD size={15} />
+        <IconChevD size={16} />
       </button>
       {open && (
         <>
@@ -148,17 +148,17 @@ export function MonthDropdown({
                         : "none",
                     borderRadius: 8,
                     padding: "8px 10px",
-                    fontSize: 13.5,
+                    fontSize: 13,
                     color:
                       isCursor || isCurrent ? "var(--accent-ink)" : "var(--ink)",
-                    fontWeight: isCurrent ? 600 : 500,
+                    fontWeight: isCurrent ? 600 : 400,
                     textAlign: "left",
                     outline: isCursor ? "2px solid var(--accent)" : "none",
                     outlineOffset: -2,
                   }}
                 >
                   <span className="num">{monthCode(m)}</span>
-                  <span className="muted" style={{ fontSize: 11 }}>
+                  <span className="muted" style={{ fontSize: 12 }}>
                     {MONTH_NAMES[+m.slice(5) - 1].slice(0, 3)}
                   </span>
                 </button>

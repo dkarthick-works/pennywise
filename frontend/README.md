@@ -88,8 +88,8 @@ contained within the suggestions section.
 `src/api/events.ts` preserves HTTP status for 404/409 handling. `useEvents` centralizes
 mutations and cache updates. Event writes refresh only Events/suggestions; transaction
 and budget changes also invalidate suggestions (never the reverse financial effect).
-Styles are scoped in `components/events/events.css`. The responsive list uses a shared
-card grid at desktop and mobile sizes so there are no duplicate accessible entries.
+Styles are scoped in `components/events/events.css` and follow [DESIGN.md](DESIGN.md). The list
+is one card of rows at every size, so there are no duplicate accessible entries.
 
 Tests: Events API/helpers/hooks/components are covered by Vitest; `e2e/events.spec.ts`
 uses a mocked API for desktop/mobile CRUD and a concurrent-edit conflict flow. On

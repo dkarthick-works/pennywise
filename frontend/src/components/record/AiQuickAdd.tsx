@@ -179,7 +179,7 @@ export function AiQuickAdd({
         <div style={{ marginBottom: 10 }}>
           <div
             style={{
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
               letterSpacing: "0.06em",
               textTransform: "uppercase",
@@ -378,7 +378,7 @@ export function AiQuickAdd({
             </p>
           </div>
           <IconSparkles
-            size={20}
+            size={18}
             style={{ color: "var(--accent)", flex: "none", marginLeft: "auto" }}
             aria-hidden="true"
           />
@@ -428,7 +428,7 @@ export function AiQuickAdd({
             {parseErr}
           </div>
         ) : null}
-        <div id={statusId} aria-live="polite" className="muted" style={{ marginTop: 8, fontSize: 12.5 }}>
+        <div id={statusId} aria-live="polite" className="muted" style={{ marginTop: 8, fontSize: 13 }}>
           {parsing ? "Generating previews…" : status}
         </div>
       </div>

@@ -47,13 +47,13 @@ export function Donut({ segments, centerTop, centerBot, size = 168, thick = 22 }
       })}
       {centerTop && (
         <text x={cx} y={cx - 4} textAnchor="middle" className="num"
-          style={{ fontSize: 21, fontWeight: 700, fill: "var(--ink)" }}>
+          style={{ fontSize: 22, fontWeight: 700, fill: "var(--ink)" }}>
           {centerTop}
         </text>
       )}
       {centerBot && (
         <text x={cx} y={cx + 15} textAnchor="middle"
-          style={{ fontSize: 11, fontWeight: 600, fill: "var(--ink-3)", letterSpacing: ".04em", textTransform: "uppercase" }}>
+          style={{ fontSize: 12, fontWeight: 600, fill: "var(--ink-3)", letterSpacing: ".04em", textTransform: "uppercase" }}>
           {centerBot}
         </text>
       )}
@@ -113,7 +113,7 @@ export function YearBars({ data, height = 200, accent = "var(--accent)", highlig
             </rect>
             <text
               x={x + barW / 2} y={height - 8} textAnchor="middle"
-              style={{ fontSize: 11, fontWeight: 600, fill: isHi ? "var(--ink)" : "var(--ink-3)" }}
+              style={{ fontSize: 12, fontWeight: 600, fill: isHi ? "var(--ink)" : "var(--ink-3)" }}
             >
               {d.label}
             </text>
@@ -218,7 +218,7 @@ export function DayBars({ data, height = 170, highlight, ariaLabel }: DayBarsPro
               {sparse.has(d.day) && (
                 <text
                   x={colX + bw / 2} y={height - 8} textAnchor="middle"
-                  style={{ fontSize: 10, fontWeight: 600, fill: isHi ? "var(--ink)" : "var(--ink-3)" }}
+                  style={{ fontSize: 12, fontWeight: 600, fill: isHi ? "var(--ink)" : "var(--ink-3)" }}
                   pointerEvents="none"
                 >
                   {d.day}
@@ -290,7 +290,7 @@ export function BudgetBars({ rows }: BudgetBarsProps) {
 
           {/* Actual bar */}
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
-            <span style={{ fontSize: 10, fontWeight: 600, color: r.color, width: 36, textAlign: "right", flexShrink: 0, letterSpacing: "0.02em" }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: r.color, width: 36, textAlign: "right", flexShrink: 0, letterSpacing: "0.02em" }}>
               Actual
             </span>
             <div style={{ flex: 1, height: 8, borderRadius: 100, background: "var(--border)", overflow: "hidden" }}>
@@ -307,7 +307,7 @@ export function BudgetBars({ rows }: BudgetBarsProps) {
 
           {/* Budget bar */}
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 10, fontWeight: 600, color: "var(--ink-3)", width: 36, textAlign: "right", flexShrink: 0, letterSpacing: "0.02em" }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-3)", width: 36, textAlign: "right", flexShrink: 0, letterSpacing: "0.02em" }}>
               Budget
             </span>
             <div style={{ flex: 1, height: 8, borderRadius: 100, background: "var(--border)", overflow: "hidden" }}>

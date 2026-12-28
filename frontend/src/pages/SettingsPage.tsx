@@ -37,7 +37,7 @@ function CreditCardControlsCard({
   return (
     <div id="credit-billing-cycle" className="card card-pad" style={{ marginBottom: 18 }}>
       <h3 className="card-h" style={{ marginBottom: 4 }}>Credit card controls</h3>
-      <p className="muted" style={{ fontSize: 12.5, margin: "0 0 6px" }}>
+      <p className="muted" style={{ fontSize: 13, margin: "0 0 6px" }}>
         Settings for how credit card spending is tracked across statement cycles and calendar months.
       </p>
 
@@ -80,8 +80,8 @@ function CreditBillingCycleControl({ savedDay }: { savedDay: number | null }) {
 
   return (
     <div>
-      <h4 style={{ fontSize: 13.5, fontWeight: 700, margin: "0 0 4px" }}>Statement closing day</h4>
-      <p className="muted" style={{ fontSize: 12.5, margin: "0 0 10px" }}>
+      <h4 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 4px" }}>Statement closing day</h4>
+      <p className="muted" style={{ fontSize: 13, margin: "0 0 10px" }}>
         Which day of the month is your credit card statement generated? Choose the billing or
         statement date shown in your bank app or monthly statement — not the payment due date.
       </p>
@@ -121,7 +121,7 @@ function CreditBillingCycleControl({ savedDay }: { savedDay: number | null }) {
             border: "1px solid var(--border-2)",
           }}
         >
-          <div style={{ fontWeight: 600, fontSize: 13.5 }}>{preview}</div>
+          <div style={{ fontWeight: 600, fontSize: 13 }}>{preview}</div>
           <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
             All recorded credit transactions within these dates will be included.
           </div>
@@ -144,12 +144,12 @@ function CreditBillingCycleControl({ savedDay }: { savedDay: number | null }) {
           Clear
         </button>
         {mut.isError && (
-          <span style={{ fontSize: 12.5, color: "var(--danger, #c0392b)" }}>
+          <span style={{ fontSize: 13, color: "var(--danger, #c0392b)" }}>
             Couldn’t save — please try again.
           </span>
         )}
         {mut.isSuccess && !dirty && !busy && (
-          <span className="muted" style={{ fontSize: 12.5 }}>Saved.</span>
+          <span className="muted" style={{ fontSize: 13 }}>Saved.</span>
         )}
       </div>
     </div>
@@ -219,8 +219,8 @@ function CreditSpendingThresholdControl({ savedThreshold }: { savedThreshold: nu
 
   return (
     <div id="credit-spending-threshold">
-      <h4 style={{ fontSize: 13.5, fontWeight: 700, margin: "0 0 4px" }}>Credit spending threshold</h4>
-      <p className="muted" style={{ fontSize: 12.5, margin: "0 0 10px" }}>
+      <h4 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 4px" }}>Credit spending threshold</h4>
+      <p className="muted" style={{ fontSize: 13, margin: "0 0 10px" }}>
         Show a warning when credit purchases in a period cross this amount. Applied independently to
         the statement cycle and the calendar month on your dashboard.
       </p>
@@ -264,12 +264,12 @@ function CreditSpendingThresholdControl({ savedThreshold }: { savedThreshold: nu
           Clear
         </button>
         {mut.isError && (
-          <span style={{ fontSize: 12.5, color: "var(--danger, #c0392b)" }}>
+          <span style={{ fontSize: 13, color: "var(--danger, #c0392b)" }}>
             Couldn’t save — please try again.
           </span>
         )}
         {mut.isSuccess && !dirty && !busy && (
-          <span className="muted" style={{ fontSize: 12.5 }}>Saved.</span>
+          <span className="muted" style={{ fontSize: 13 }}>Saved.</span>
         )}
       </div>
     </div>
@@ -280,8 +280,8 @@ function Row({ label, sub, children }: { label: string; sub?: string; children: 
   return (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, padding: "15px 0", borderBottom: "1px solid var(--border-2)", flexWrap: "wrap" }}>
       <div>
-        <div style={{ fontWeight: 600, fontSize: 14 }}>{label}</div>
-        {sub && <div className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>{sub}</div>}
+        <div style={{ fontWeight: 600, fontSize: 14.5 }}>{label}</div>
+        {sub && <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{sub}</div>}
       </div>
       <div>{children}</div>
     </div>
@@ -303,13 +303,13 @@ function TemplateEditor({ title, hint, list, onChange, color }: {
       <h3 className="card-h" style={{ marginBottom: 2 }}>
         <span className="dot" style={{ background: color }} />{title}
       </h3>
-      <p className="muted" style={{ fontSize: 12.5, margin: "0 0 14px" }}>{hint}</p>
+      <p className="muted" style={{ fontSize: 13, margin: "0 0 14px" }}>{hint}</p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
         {list.map((c, i) => (
-          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 100, padding: "5px 7px 5px 13px", fontSize: 13, fontWeight: 500 }}>
+          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "var(--surface-2)", border: "1px solid var(--border)", borderRadius: 100, padding: "5px 7px 5px 13px", fontSize: 13, fontWeight: 400 }}>
             {c}
             <button className="x-btn" style={{ width: 20, height: 20 }} onClick={() => onChange(list.filter((_, j) => j !== i))}>
-              <IconX size={13} />
+              <IconX size={14} />
             </button>
           </span>
         ))}
@@ -324,7 +324,7 @@ function TemplateEditor({ title, hint, list, onChange, color }: {
           onChange={(e) => setVal(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && add()}
         />
-        <button className="btn btn-soft" onClick={add}><IconPlus size={15} /> Add</button>
+        <button className="btn btn-soft" onClick={add}><IconPlus size={16} /> Add</button>
       </div>
     </div>
   );
@@ -402,7 +402,7 @@ export function SettingsPage({ month, setMonth }: { month: string; setMonth: (m:
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 4 }}>
           <div>
             <h3 className="card-h" style={{ marginBottom: 4 }}>Section budgets · {monthLabel(month)}</h3>
-            <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
+            <p className="muted" style={{ fontSize: 13, margin: 0 }}>
               These amounts apply only to {monthLabel(month)}, not every month.
             </p>
           </div>
@@ -415,7 +415,7 @@ export function SettingsPage({ month, setMonth }: { month: string; setMonth: (m:
               disabled={monthLocked}
               aria-label="Previous month"
             >
-              <IconChevL size={15} />
+              <IconChevL size={16} />
             </button>
             <MonthDropdown month={month} setMonth={setMonth} disabled={monthLocked} />
             <button
@@ -426,7 +426,7 @@ export function SettingsPage({ month, setMonth }: { month: string; setMonth: (m:
               disabled={monthLocked}
               aria-label="Next month"
             >
-              <IconChevR size={15} />
+              <IconChevR size={16} />
             </button>
           </div>
         </div>
@@ -466,7 +466,7 @@ export function SettingsPage({ month, setMonth }: { month: string; setMonth: (m:
                 onCommit={(v) => onBudget("daily", v)}
               />
             </Row>
-            <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 14, fontSize: 13.5 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 14, fontSize: 13 }}>
               <span style={{ fontWeight: 600 }}>Total monthly budget</span>
               <span className="num" style={{ fontWeight: 700 }}>{inr(total)}</span>
             </div>

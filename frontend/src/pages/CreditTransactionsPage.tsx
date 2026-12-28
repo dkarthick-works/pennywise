@@ -69,7 +69,7 @@ export function CreditTransactionsPage({
         style={{ padding: "6px 12px", marginBottom: 16 }}
         onClick={() => navigate(`/dashboard?month=${month}`)}
       >
-        <IconChevL size={15} /> Dashboard
+        <IconChevL size={16} /> Dashboard
       </button>
 
       <div className="page-head">
@@ -82,7 +82,7 @@ export function CreditTransactionsPage({
         </div>
         <div className="card card-pad" style={{ minWidth: 220, padding: "14px 18px", textAlign: "right" }}>
           <div className="stat-lbl" style={{ marginBottom: 4 }}>Credit total</div>
-          <div className="num" style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em" }}>
+          <div className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.03em" }}>
             {data ? inr(data.total) : "—"}
           </div>
         </div>
@@ -112,7 +112,7 @@ export function CreditTransactionsPage({
           <p className="muted" style={{ margin: 0, padding: 18, fontSize: 13 }}>Loading transactions...</p>
         ) : billingUnset ? (
           <div style={{ padding: 18 }}>
-            <p style={{ margin: "0 0 12px", fontSize: 13.5, fontWeight: 600 }}>
+            <p style={{ margin: "0 0 12px", fontSize: 13, fontWeight: 600 }}>
               No statement date configured.
             </p>
             <p className="muted" style={{ margin: "0 0 14px", fontSize: 13 }}>

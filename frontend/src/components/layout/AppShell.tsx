@@ -66,7 +66,7 @@ export function AppShell({ children }: Props) {
             className={"nav-cta" + (pathname.startsWith(NAV_CTA.path) ? " active" : "")}
             onClick={() => go(NAV_CTA.path)}
           >
-            <NAV_CTA.Icon size={17} /> {NAV_CTA.label}
+            <NAV_CTA.Icon size={16} /> {NAV_CTA.label}
           </button>
           {NAV_MAIN.map(({ path, label, Icon }) => (
             <button
@@ -106,9 +106,9 @@ export function AppShell({ children }: Props) {
             onClick={() => setNavOpen(true)}
             aria-label="Menu"
           >
-            <IconMenu size={20} />
+            <IconMenu size={18} />
           </button>
-          <div className="logo-word" style={{ fontSize: 17 }}>pennywise</div>
+          <div className="logo-word" style={{ fontSize: 16 }}>pennywise</div>
         </div>
 
         {children}

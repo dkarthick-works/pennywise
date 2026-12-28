@@ -90,7 +90,7 @@ export function LentsPage() {
           style={{ minWidth: 220, padding: "14px 18px", textAlign: "right" }}
         >
           <div className="stat-lbl" style={{ marginBottom: 4 }}>Outstanding</div>
-          <div className="num" style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em" }}>
+          <div className="num" style={{ fontSize: 28, fontWeight: 700, letterSpacing: "-0.03em" }}>
             {inr(outstandingTotal)}
           </div>
         </div>
@@ -124,7 +124,7 @@ export function LentsPage() {
 
       {showForm && (
         <div id="lent-record-form" className="card card-pad" style={{ marginBottom: 18 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12 }}>Record a lent</div>
+          <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 12 }}>Record a lent</div>
           <form onSubmit={submit}>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
               <div className="field" style={{ marginBottom: 0 }}>

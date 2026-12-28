@@ -37,10 +37,10 @@ export function matchesStatusFilter(
 
 function StatusChip({ kind }: { kind: StatusDisplay }) {
   if (kind === "settlement") {
-    return <span className="chip chip-cc"><IconArrowR size={11} /> Settlement</span>;
+    return <span className="chip chip-cc"><IconArrowR size={14} /> Settlement</span>;
   }
   if (kind === "settled") {
-    return <span className="chip chip-paid"><IconCheck size={11} /> Settled</span>;
+    return <span className="chip chip-paid"><IconCheck size={14} /> Settled</span>;
   }
   if (kind === "credit") {
     return <span className="chip chip-pending">● Credit</span>;
@@ -130,7 +130,7 @@ export function StatusFilterHeader({
                 data-on={active.has(kind) ? "1" : "0"}
               >
                 <span className="lk-box">
-                  {active.has(kind) && <IconCheck size={12} />}
+                  {active.has(kind) && <IconCheck size={14} />}
                 </span>
                 <StatusChip kind={kind} />
               </button>
@@ -139,7 +139,7 @@ export function StatusFilterHeader({
               <button
                 onClick={() => onChange(new Set())}
                 className="btn btn-soft"
-                style={{ width: "100%", marginTop: 6, justifyContent: "center", fontSize: 12.5 }}
+                style={{ width: "100%", marginTop: 6, justifyContent: "center", fontSize: 13 }}
               >
                 Clear filter
               </button>

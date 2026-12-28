@@ -188,7 +188,7 @@ function ScheduleRow({ sub, today, setNotice }: { sub: Subscription; today: stri
       ) : (
         <button className="subscription-row" aria-label={`Edit ${sub.name}`} onClick={() => setEditing(true)}>
           <span className="subscription-name"><strong>{sub.name}</strong><small>{methods[sub.kind]} · {sub.frequency === "monthly" ? `${ordinal(sub.due_day)} of each month` : billingCycles[sub.frequency].label}</small></span>
-          <span className="subscription-date"><IconCalendar size={15} /> Next: {renewalLabel(sub.next_due, today)}</span>
+          <span className="subscription-date"><IconCalendar size={16} /> Next: {renewalLabel(sub.next_due, today)}</span>
           <strong className="num">{money2(sub.amount)}</strong>
           <span className="subscription-edit">Edit</span>
         </button>

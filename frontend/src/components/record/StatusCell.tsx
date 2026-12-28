@@ -106,9 +106,9 @@ export function StatusCell({ row, section, month, settledSet }: Props) {
 
   let chip: React.ReactNode;
   if (kind === "settlement") {
-    chip = <span className="chip chip-cc"><IconArrowR size={11} /> {settleShort(row)}</span>;
+    chip = <span className="chip chip-cc"><IconArrowR size={14} /> {settleShort(row)}</span>;
   } else if (settled) {
-    chip = <span className="chip chip-paid"><IconCheck size={11} /> Settled</span>;
+    chip = <span className="chip chip-paid"><IconCheck size={14} /> Settled</span>;
   } else if (kind === "credit") {
     chip = <span className="chip chip-pending">● Credit</span>;
   } else {
@@ -149,10 +149,10 @@ export function StatusCell({ row, section, month, settledSet }: Props) {
                 data-on={kind === k ? "1" : "0"}
               >
                 <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
-                  <span style={{ fontWeight: 600, fontSize: 13.5 }}>{t}</span>
-                  <span className="muted" style={{ fontSize: 11.5 }}>{d}</span>
+                  <span style={{ fontWeight: 600, fontSize: 13 }}>{t}</span>
+                  <span className="muted" style={{ fontSize: 12 }}>{d}</span>
                 </span>
-                {kind === k && <IconCheck size={15} style={{ color: "var(--accent)" }} />}
+                {kind === k && <IconCheck size={16} style={{ color: "var(--accent)" }} />}
               </button>
             ))}
 
@@ -160,7 +160,7 @@ export function StatusCell({ row, section, month, settledSet }: Props) {
               <div style={{ borderTop: "1px solid var(--border-2)", marginTop: 6, paddingTop: 7 }}>
                 <div className="nav-label" style={{ padding: "0 8px 4px" }}>Credits being settled</div>
                 {candidates.length === 0 && (
-                  <div className="muted" style={{ fontSize: 12.5, padding: "4px 8px 8px" }}>
+                  <div className="muted" style={{ fontSize: 13, padding: "4px 8px 8px" }}>
                     No open credits in this section yet. Mark a row as Credit first.
                   </div>
                 )}
@@ -173,18 +173,18 @@ export function StatusCell({ row, section, month, settledSet }: Props) {
                       data-on={linked.has(c.id) ? "1" : "0"}
                     >
                       <span className="lk-box">
-                        {linked.has(c.id) && <IconCheck size={12} />}
+                        {linked.has(c.id) && <IconCheck size={14} />}
                       </span>
                       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}>
                         {c.category}
                       </span>
-                      <span className="muted num" style={{ fontSize: 11 }}>{prettyDate(c.date)}</span>
-                      <span className="num" style={{ fontSize: 12.5, fontWeight: 600 }}>{inr(c.amount)}</span>
+                      <span className="muted num" style={{ fontSize: 12 }}>{prettyDate(c.date)}</span>
+                      <span className="num" style={{ fontSize: 13, fontWeight: 600 }}>{inr(c.amount)}</span>
                     </button>
                   ))}
                 </div>
                 {linked.size > 0 && (
-                  <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 8px 4px", fontSize: 12.5, borderTop: "1px solid var(--border-2)", marginTop: 5 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 8px 4px", fontSize: 13, borderTop: "1px solid var(--border-2)", marginTop: 5 }}>
                     <span className="muted">Auto-filled amount</span>
                     <span className="num" style={{ fontWeight: 700 }}>{inr(row.amount)}</span>
                   </div>

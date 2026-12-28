@@ -73,7 +73,7 @@ export function SMSDevicesCard() {
             Revoke token
           </button>}
         </div>
-        <p style={{ fontSize: 12.5, color: "var(--ink-2)" }}>
+        <p style={{ fontSize: 13, color: "var(--ink-2)" }}>
           Last contact: {device.last_upload_at ? new Date(device.last_upload_at).toLocaleString() : "Never"}
           {device.last_scan_end != null && <> · Synced through {new Date(device.last_scan_end).toLocaleString()}</>}
         </p>

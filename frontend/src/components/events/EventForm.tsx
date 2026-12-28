@@ -7,7 +7,7 @@ import type { EventItemDraft } from "../../lib/events";
 import { money2 } from "../../lib/money";
 import { formatIndianAmount } from "../../lib/parseAmount";
 import { eventAccountingNote, eventSyncNote } from "./EventSummary";
-import { IconGrip, IconPlus, IconTrash } from "../ui/Icons";
+import { IconChevL, IconGrip, IconPlus, IconTrash } from "../ui/Icons";
 import { DateField } from "../ui/DateField";
 
 interface Props {
@@ -129,7 +129,7 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
     finally { setPending(false); }
   }
   return <>
-    <button type="button" className="btn btn-soft" onClick={leave} disabled={pending}>← {base ? "Back to event" : "Back to events"}</button>
+    <button type="button" className="btn btn-soft" onClick={leave} disabled={pending}><IconChevL size={16} /> {base ? "Back to event" : "Back to events"}</button>
     <div className="page-head"><div><h1 className="page-title">{costMode ? "Record event costs" : base ? "Edit event" : "Create event"}</h1><p className="page-sub">{base ? base.name : "Start with a name. Add costs now or come back to them later."}</p></div></div>
     <form className="card card-pad event-form" onSubmit={submit}>
       <fieldset disabled={pending} className="event-fieldset">
@@ -157,14 +157,14 @@ export function EventForm({ event, onSave, onReload, returnPath }: Props) {
               onPointerUp={e => { if (!drag) return; move(index, dropIndex(e, index)); setDrag(null); }}
               onPointerCancel={() => setDrag(null)}
               onKeyDown={e => { const delta = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0; if (!delta || drag) return; e.preventDefault(); move(index, index + delta); }}
-            ><IconGrip size={17} /></button>
+            ><IconGrip size={16} /></button>
             <div className="event-item-name"><label htmlFor={`name-${item.key}`}>Item</label><input id={`name-${item.key}`} className="input" aria-label={`Item ${index + 1} name`} placeholder="e.g. Venue deposit" value={item.name} maxLength={200} required onChange={e => patchItem(item.key, { name: e.target.value })} /></div>
             <div><label htmlFor={`expected-${item.key}`}>Expected (₹)</label><CostInput id={`expected-${item.key}`} aria-label={`Item ${index + 1} expected cost`} value={item.expected} onChange={expected => patchItem(item.key, { expected })} /></div>
             <div><label htmlFor={`actual-${item.key}`}>Actual (₹)</label><CostInput id={`actual-${item.key}`} aria-label={`Item ${index + 1} actual incurred cost`} value={item.actual} autoFocus={costMode && item.key === firstActual?.key} onChange={actual => patchItem(item.key, { actual })} /></div>
             <div className="event-item-date"><label htmlFor={`date-${item.key}`}>Date</label><DateField id={`date-${item.key}`} label={`Item ${index + 1} date`} optional value={item.date} onChange={date => patchItem(item.key, { date })} /></div>
-            <button type="button" className="btn btn-ghost event-item-delete" aria-label={`Remove item ${index + 1}`} onClick={() => remove(item)}><IconTrash size={17} /></button>
+            <button type="button" className="btn btn-ghost event-item-delete" aria-label={`Remove item ${index + 1}`} onClick={() => remove(item)}><IconTrash size={16} /></button>
           </fieldset>)}
-          <button type="button" className="event-add-row" disabled={draft.items.length >= 500} onClick={addItem} autoFocus={costMode && !draft.items.length}><IconPlus size={17} /> Add cost item</button>
+          <button type="button" className="event-add-row" disabled={draft.items.length >= 500} onClick={addItem} autoFocus={costMode && !draft.items.length}><IconPlus size={16} /> Add cost item</button>
         </div>
         {draft.items.length > 0 && <div className="event-draft-totals">
           <span className="event-total-label" aria-hidden="true">Total</span>

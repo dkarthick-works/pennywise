@@ -166,7 +166,7 @@ export function CopyLastMonthButton({
         disabled={busy}
         title={`Copy eligible ${sectionLabel} transactions from ${prevLabel}`}
       >
-        <IconDownload size={15} />
+        <IconDownload size={16} />
         {phase === "loading" ? "Loading…" : phase === "writing" ? "Copying…" : "Copy last month"}
       </button>
 
@@ -200,7 +200,7 @@ export function CopyLastMonthButton({
           aria-live="polite"
           style={{
             flexBasis: "100%",
-            fontSize: 12.5,
+            fontSize: 13,
             color: status.tone === "error" ? "var(--neg)" : "var(--ink-3)",
           }}
         >

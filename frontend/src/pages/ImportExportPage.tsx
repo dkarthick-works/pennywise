@@ -104,7 +104,7 @@ function ImportReviewTable({
               </td>
               <td>
                 <button className="x-btn" onClick={() => onRemove(i)} aria-label="Remove row">
-                  <IconX size={15} />
+                  <IconX size={16} />
                 </button>
               </td>
             </tr>
@@ -394,7 +394,7 @@ export function ImportExportPage() {
 
       <div className="card card-pad" style={{ marginBottom: 20 }}>
         <h3 className="card-h" style={{ marginBottom: 4 }}>
-          <IconExport size={15} /> Export transactions
+          <IconExport size={16} /> Export transactions
         </h3>
         <p className="muted" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.6 }}>
           Export cash and credit transactions for a date range of up to 6 months. Settlement rows are not included.
@@ -429,7 +429,7 @@ export function ImportExportPage() {
           </button>
           {exported && (
             <span style={{ color: "var(--pos)", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 5 }}>
-              <IconCheck size={15} /> Download started
+              <IconCheck size={16} /> Download started
             </span>
           )}
         </div>
@@ -437,7 +437,7 @@ export function ImportExportPage() {
 
       <div className="card card-pad">
         <h3 className="card-h" style={{ marginBottom: 4 }}>
-          <IconDownload size={15} /> Import transactions
+          <IconDownload size={16} /> Import transactions
         </h3>
         <p className="muted" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.6 }}>
           Upload a Pennywise export CSV. Review and fix any errors, then import. Settlement rows are rejected.
@@ -496,14 +496,14 @@ export function ImportExportPage() {
 
         {imported !== null && importRows.length === 0 && (
           <span style={{ color: "var(--pos)", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 5, marginTop: 14 }}>
-            <IconCheck size={15} /> Imported {imported} transaction{imported === 1 ? "" : "s"}
+            <IconCheck size={16} /> Imported {imported} transaction{imported === 1 ? "" : "s"}
           </span>
         )}
       </div>
 
       <div className="card card-pad" style={{ marginTop: 20 }}>
         <h3 className="card-h" style={{ marginBottom: 4 }}>
-          <IconExport size={15} /> Export lents
+          <IconExport size={16} /> Export lents
         </h3>
         <p className="muted" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.6 }}>
           Download all lent records, including settled lents and their repayment history, as a versioned JSON archive.
@@ -524,7 +524,7 @@ export function ImportExportPage() {
           </button>
           {lentExported && (
             <span style={{ color: "var(--pos)", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 5 }}>
-              <IconCheck size={15} /> Download started
+              <IconCheck size={16} /> Download started
             </span>
           )}
         </div>
@@ -532,7 +532,7 @@ export function ImportExportPage() {
 
       <div className="card card-pad" style={{ marginTop: 20 }}>
         <h3 className="card-h" style={{ marginBottom: 4 }}>
-          <IconDownload size={15} /> Import lents
+          <IconDownload size={16} /> Import lents
         </h3>
         <p className="muted" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.6 }}>
           Upload a Pennywise lent archive to add copies of its lents and repayment history. Repeating an import duplicates the records.
@@ -583,14 +583,14 @@ export function ImportExportPage() {
 
         {lentImported && !lentArchive && (
           <span style={{ color: "var(--pos)", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 5, marginTop: 14 }}>
-            <IconCheck size={15} /> Imported {lentImported.lents} lent{lentImported.lents === 1 ? "" : "s"} and {lentImported.repayments} repayment{lentImported.repayments === 1 ? "" : "s"}
+            <IconCheck size={16} /> Imported {lentImported.lents} lent{lentImported.lents === 1 ? "" : "s"} and {lentImported.repayments} repayment{lentImported.repayments === 1 ? "" : "s"}
           </span>
         )}
       </div>
 
       <div className="card card-pad" style={{ marginTop: 20 }}>
         <h3 className="card-h" style={{ marginBottom: 4 }}>
-          <IconExport size={15} /> Export chits
+          <IconExport size={16} /> Export chits
         </h3>
         <p className="muted" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.6 }}>
           Download all chit funds and their installments as a versioned JSON archive. If the archive is too large,
@@ -612,7 +612,7 @@ export function ImportExportPage() {
           </button>
           {chitExported && (
             <span style={{ color: "var(--pos)", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 5 }}>
-              <IconCheck size={15} /> Download started
+              <IconCheck size={16} /> Download started
             </span>
           )}
         </div>
@@ -620,7 +620,7 @@ export function ImportExportPage() {
 
       <div className="card card-pad" style={{ marginTop: 20 }}>
         <h3 className="card-h" style={{ marginBottom: 4 }}>
-          <IconDownload size={15} /> Import chits
+          <IconDownload size={16} /> Import chits
         </h3>
         <p className="muted" style={{ fontSize: 13, marginTop: 10, lineHeight: 1.6 }}>
           Upload a Pennywise chit archive to add copies of its funds and installments. Repeating an import duplicates
@@ -672,7 +672,7 @@ export function ImportExportPage() {
 
         {chitImported && !chitArchive && (
           <span style={{ color: "var(--pos)", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 5, marginTop: 14 }}>
-            <IconCheck size={15} /> Imported {chitImported.chits} chit{chitImported.chits === 1 ? "" : "s"} and {chitImported.installments} installment{chitImported.installments === 1 ? "" : "s"}
+            <IconCheck size={16} /> Imported {chitImported.chits} chit{chitImported.chits === 1 ? "" : "s"} and {chitImported.installments} installment{chitImported.installments === 1 ? "" : "s"}
           </span>
         )}
       </div>

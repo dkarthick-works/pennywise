@@ -116,7 +116,7 @@ function ReserveDialog({ title, description, effect = "house", onClose, children
       <section ref={dialogRef} className="reserve-dialog" role="dialog" aria-modal="true" aria-labelledby="reserve-dialog-title" aria-describedby={description ? "reserve-dialog-description" : undefined}>
         <header className="reserve-dialog-head">
           <h2 id="reserve-dialog-title">{title}</h2>
-          <button type="button" className="x-btn" aria-label="Close dialog" onClick={onClose}><IconX size={17} /></button>
+          <button type="button" className="x-btn" aria-label="Close dialog" onClick={onClose}><IconX size={16} /></button>
         </header>
         {description && <p id="reserve-dialog-description" className={`reserve-dialog-effect reserve-dialog-effect--${effect}`}>{description}</p>}
         <div className="reserve-dialog-body">{children}</div>
@@ -205,7 +205,7 @@ function ActivityRow({ operation, selectedReserveId, onEdit, onConvert, onDelete
   return (
     <article className="reserves-activity-row">
       <span className={`reserves-operation-icon ${operation.operation_type}`} aria-hidden="true">
-        {operation.operation_type === "transfer" ? <IconArrowR size={15} /> : operation.operation_type === "deposit" ? <IconPlus size={15} /> : "−"}
+        {operation.operation_type === "transfer" ? <IconArrowR size={16} /> : operation.operation_type === "deposit" ? <IconPlus size={16} /> : "−"}
       </span>
       <div className="reserves-activity-copy">
         <div className="reserves-activity-title">
@@ -353,7 +353,7 @@ export function ReservesPage() {
           <label className="reserves-mobile-select-label" htmlFor="mobile-reserve-select">Selected reserve</label>
           <select id="mobile-reserve-select" className="input reserves-mobile-select" value={selectedReserve.id} onChange={(event) => selectReserve(event.target.value)}>{reserves.map((reserve) => <option key={reserve.id} value={reserve.id}>{reserve.name} · {money2(reserve.balance)}</option>)}</select>
           <div className="reserves-desktop-list">{reserves.map((reserve) => <ReserveSidebarItem key={reserve.id} reserve={reserve} selected={reserve.id === selectedReserve.id} onSelect={() => selectReserve(reserve.id)} />)}</div>
-          <button type="button" className="reserves-new-button" aria-label="Create reserve" disabled={reserves.length >= 5} onClick={() => openDialog({ type: "create" })}><IconPlus size={15} /> New reserve</button>
+          <button type="button" className="reserves-new-button" aria-label="Create reserve" disabled={reserves.length >= 5} onClick={() => openDialog({ type: "create" })}><IconPlus size={16} /> New reserve</button>
           <div className="reserves-sidebar-total"><span className="muted">Across active reserves</span><strong className="num">{money2(aggregate)}</strong></div>
           {archived.length > 0 && <div className="reserves-archived"><button type="button" aria-expanded={archivedOpen} onClick={() => { const open = !archivedOpen; setArchivedOpen(open); const next = new URLSearchParams(searchParams); if (open) next.set("archived", "1"); else next.delete("archived"); setSearchParams(next, { replace: true }); }}>Archived <span>{archived.length}</span></button>{archivedOpen && archived.map((reserve) => <div className="reserves-archived-row" key={reserve.id}><span>{reserve.name}</span><strong className="num">{money2(reserve.balance)}</strong></div>)}</div>}
         </nav>
