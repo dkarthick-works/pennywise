@@ -250,6 +250,26 @@ input, button { font-family: inherit; }
   cursor: pointer; transition: .13s;
 }
 .side-user:hover { background: var(--surface); }
+.sidebar-toggle { display: none; }
+@media (width > 860px) {
+  .sidebar-toggle {
+    display: grid; place-items: center; margin-left: auto;
+    width: 32px; height: 32px; border-radius: 8px; background: transparent; border: none;
+  }
+  .sidebar-toggle .nav-ic { color: var(--ink-2); }
+  .sidebar-toggle:hover { background: var(--surface); }
+  .sidebar-toggle:focus-visible { outline: 2px solid var(--accent); }
+  .sidebar.collapsed { width: 68px; padding-inline: 10px; }
+  .sidebar.collapsed :is(.logo-word, .nav button span, .side-user-text) { display: none; }
+  .sidebar.collapsed :is(.side-brand, .nav button, .side-user) {
+    justify-content: center; padding-inline: 0;
+  }
+  .sidebar.collapsed .sidebar-toggle { margin-inline: auto; }
+  .sidebar.collapsed .nav button { min-height: 39px; }
+  .sidebar.collapsed .nav-label {
+    font-size: 0; padding: 0; margin: 12px 6px; border-top: 1px solid var(--border);
+  }
+}
 .side-user-text { flex: 1; min-width: 0; }
 .side-user-text .nm, .side-user-text .em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .avatar {
@@ -297,6 +317,14 @@ input, button { font-family: inherit; }
 .card-pad { padding: var(--pad-y) var(--pad-x); }
 .card-h   { font-size: 13px; font-weight: 600; color: var(--ink-2); letter-spacing: 0.01em; margin: 0; display: flex; align-items: center; gap: 8px; }
 .grid     { display: grid; gap: var(--card-gap); }
+
+.record-shortcut {
+  display: flex; flex-direction: column; color: var(--ink); text-decoration: none;
+  transition: transform .15s, box-shadow .15s;
+}
+.record-shortcut:hover, .record-shortcut:focus-visible {
+  transform: translateY(-2px); box-shadow: var(--sh-md);
+}
 .group-card-link {
   width: 100%; padding: 14px; border-radius: 14px; background: var(--surface-2);
   border: 1px solid var(--border-2); color: var(--ink); text-align: left;

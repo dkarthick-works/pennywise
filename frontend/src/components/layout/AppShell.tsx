@@ -4,6 +4,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { initials } from "../../lib/txns";
 import {
   IconDashboard, IconSearch, IconCreditCard, IconReserves, IconLent, IconChit, IconEvents, IconInsights, IconCategories, IconExport, IconSettings, IconProfile, IconAdmin, IconMenu, IconPlus,
+  IconChevL, IconChevR, IconSms,
 } from "../ui/Icons";
 
 const NAV_CTA = { path: "/record", label: "Record Expense", Icon: IconPlus };
@@ -19,7 +20,7 @@ const NAV_MAIN = [
   { path: "/categories", label: "Map Categories",  Icon: IconCategories },
 ];
 const NAV_TOOLS = [
-  { path: "/sms-drafts", label: "SMS Drafts", Icon: IconEvents },
+  { path: "/sms-drafts", label: "SMS Drafts", Icon: IconSms },
   { path: "/export",   label: "Import / Export", Icon: IconExport },
   { path: "/settings", label: "Settings",         Icon: IconSettings },
   { path: "/profile",  label: "Profile",          Icon: IconProfile },
@@ -35,6 +36,8 @@ export function AppShell({ children }: Props) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [navOpen, setNavOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
   const navTools = profile?.is_admin ? [...NAV_TOOLS, NAV_ADMIN] : NAV_TOOLS;
 
   const userInitials = profile
@@ -56,40 +59,57 @@ export function AppShell({ children }: Props) {
       />
 
       {/* sidebar */}
-      <aside className={"sidebar" + (navOpen ? " open" : "")}>
+      <aside className={"sidebar" + (navOpen ? " open" : "") + (collapsed ? " collapsed" : "")}>
         <div className="side-brand">
           <div className="logo-word">pennywise</div>
+          <button
+            type="button"
+            className="sidebar-toggle"
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            aria-expanded={!collapsed}
+            aria-controls="sidebar-nav"
+            onClick={() => setCollapsed(value => !value)}
+          >
+            {collapsed ? <IconChevR /> : <IconChevL />}
+          </button>
         </div>
 
-        <nav className="nav">
+        <nav id="sidebar-nav" className="nav">
           <button
             className={"nav-cta" + (pathname.startsWith(NAV_CTA.path) ? " active" : "")}
+            title={collapsed ? NAV_CTA.label : undefined}
+            aria-label={NAV_CTA.label}
             onClick={() => go(NAV_CTA.path)}
           >
-            <NAV_CTA.Icon size={16} /> {NAV_CTA.label}
+            <NAV_CTA.Icon size={16} /> <span>{NAV_CTA.label}</span>
           </button>
           {NAV_MAIN.map(({ path, label, Icon }) => (
             <button
               key={path}
+              aria-label={label}
+              title={collapsed ? label : undefined}
               className={"nav-item" + (pathname.startsWith(path) ? " active" : "")}
               onClick={() => go(path)}
             >
-              <Icon /> {label}
+              <Icon /> <span>{label}</span>
             </button>
           ))}
           <div className="nav-label">Tools</div>
           {navTools.map(({ path, label, Icon }) => (
             <button
               key={path}
+              aria-label={label}
+              title={collapsed ? label : undefined}
               className={"nav-item" + (pathname.startsWith(path) ? " active" : "")}
               onClick={() => go(path)}
             >
-              <Icon /> {label}
+              <Icon /> <span>{label}</span>
             </button>
           ))}
         </nav>
 
-        <div className="side-user" onClick={() => go("/profile")}>
+        <div className="side-user" title={collapsed ? "Profile" : undefined} onClick={() => go("/profile")}>
           <div className="avatar">{userInitials}</div>
           <div className="side-user-text">
             <div className="nm">{profile?.display_name || profile?.email.split("@")[0] || "—"}</div>
