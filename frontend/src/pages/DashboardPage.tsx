@@ -642,7 +642,7 @@ export function DashboardPage({ month, setMonth }: { month: string; setMonth: (m
                         left: 0,
                         width: 260,
                         padding: 10,
-                        boxShadow: "var(--shadow)",
+                        boxShadow: "var(--sh-lg)",
                       }}
                     >
                       <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>

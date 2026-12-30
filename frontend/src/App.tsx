@@ -42,15 +42,15 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   if (isLoading) return null; // hold until we know
   if (hasRetryableError) {
     return (
-      <main className="min-h-screen grid place-items-center p-6">
-        <div className="max-w-sm text-center">
-          <h1 className="text-xl font-semibold">Connection unavailable</h1>
-          <p className="mt-2 text-sm text-slate-600">
+      <main className="auth-wrap">
+        <div className="auth-card">
+          <h1 className="auth-title">Connection unavailable</h1>
+          <p className="auth-sub">
             Your session is preserved. Reconnect and try again.
           </p>
           <button
             type="button"
-            className="mt-4 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+            className="btn btn-primary"
             onClick={() => void retry()}
           >
             Retry
