@@ -1,5 +1,6 @@
 import axios from "axios";
 import client from "./client";
+import { idempotencyHeaders } from "../lib/idempotency";
 import type { FundedExpenseInput, IncomeActivityItem, Reserve, ReserveAllocationInput, ReserveDepositInput, ReserveIncomeTransferInput, ReserveInput, ReserveOperation, ReserveSpendingInput, ReserveTransferInput, Transaction } from "../types";
 
 export const reserveKeys = {
@@ -47,11 +48,11 @@ export const createReserveSpending = (body: ReserveSpendingInput) =>
 export const createReserveTransfer = (body: ReserveTransferInput) =>
   client.post<ReserveOperation>("/api/reserve-operations/transfers", body).then((response) => response.data).catch(unwrapReserveError);
 
-export const createReserveIncomeTransfer = (body: ReserveIncomeTransferInput) =>
-  client.post<ReserveOperation>("/api/reserve-operations/income-transfers", body).then((response) => response.data).catch(unwrapReserveError);
+export const createReserveIncomeTransfer = (body: ReserveIncomeTransferInput, key?: string) =>
+  client.post<ReserveOperation>("/api/reserve-operations/income-transfers", body, { headers: idempotencyHeaders(key) }).then((response) => response.data).catch(unwrapReserveError);
 
-export const createFundedExpense = (body: FundedExpenseInput) =>
-  client.post<ReserveOperation>("/api/reserve-operations/funded-expenses", body).then((response) => response.data).catch(unwrapReserveError);
+export const createFundedExpense = (body: FundedExpenseInput, key?: string) =>
+  client.post<ReserveOperation>("/api/reserve-operations/funded-expenses", body, { headers: idempotencyHeaders(key) }).then((response) => response.data).catch(unwrapReserveError);
 
 export const convertIncomeToReserves = (id: string, allocations: ReserveAllocationInput[]) =>
   client.post<ReserveOperation>(`/api/transactions/${id}/convert-to-reserves`, { allocations }).then((response) => response.data).catch(unwrapReserveError);

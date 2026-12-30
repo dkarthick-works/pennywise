@@ -193,7 +193,7 @@ describe("CopyLastMonthButton — failures & pending", () => {
     expect(importTransactions).not.toHaveBeenCalled();
   });
 
-  it("atomic import failure adds no rows and does not attempt fills", async () => {
+  it("unconfirmed import does not claim that no rows were added, and skips fills", async () => {
     getTxnsByMonth.mockResolvedValue([
       txn({ section: "essential", category: "Rent", amount: 25000 }),
       txn({ section: "essential", category: "EMI", amount: 5000 }),
@@ -207,7 +207,7 @@ describe("CopyLastMonthButton — failures & pending", () => {
     await screen.findByRole("dialog");
     await userEvent.click(screen.getByRole("button", { name: /^copy$/i }));
 
-    expect(await screen.findByText(/Couldn't copy transactions\. No rows were added\./i)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't confirm the copy\. Check this month's rows/i)).toBeInTheDocument();
     expect(updateTxn).not.toHaveBeenCalled();
   });
 

@@ -11,6 +11,28 @@ import (
 	"github.com/google/uuid"
 )
 
+const claimMonthSeed = `-- name: ClaimMonthSeed :execrows
+INSERT INTO month_state (user_id, month, seeded)
+VALUES ($1, $2, true)
+ON CONFLICT (user_id, month) DO UPDATE
+    SET seeded = true
+    WHERE NOT month_state.seeded
+`
+
+type ClaimMonthSeedParams struct {
+	UserID uuid.UUID `json:"user_id"`
+	Month  string    `json:"month"`
+}
+
+// Returns 1 for the single caller that should seed the month, 0 for the rest.
+func (q *Queries) ClaimMonthSeed(ctx context.Context, arg ClaimMonthSeedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, claimMonthSeed, arg.UserID, arg.Month)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getMonthState = `-- name: GetMonthState :one
 SELECT user_id, month, closed, seeded FROM month_state WHERE user_id = $1 AND month = $2
 `

@@ -14,6 +14,7 @@ const mocks = {
   getMonthlyBudget: vi.fn(),
   putMonthlyBudget: vi.fn(),
   createTxn: vi.fn(),
+  importTransactions: vi.fn(),
   getIncomeActivity: vi.fn(),
   listReserves: vi.fn(),
   createReserveDeposit: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock("../api/ledger", async () => {
     getMonthlyBudget: (month: string) => mocks.getMonthlyBudget(month),
     putMonthlyBudget: (month: string, budgets: unknown) => mocks.putMonthlyBudget(month, budgets),
     createTxn: (body: unknown) => mocks.createTxn(body),
+    importTransactions: (rows: unknown) => mocks.importTransactions(rows),
   };
 });
 
@@ -221,6 +223,34 @@ describe("RecordPage income activity", () => {
     await waitFor(() => expect(mocks.createTxn).toHaveBeenCalledWith({ section: "income", category: "Freelance", amount: 2000, date: "2026-08-10", kind: "cash" }));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: reserveKeys.incomeActivity("2026-08") });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: reserveKeys.incomeActivity("2026-09") });
+  });
+
+  it("ignores a second submit while saving and shows a failed save", async () => {
+    const user = userEvent.setup();
+    let fail!: (e: Error) => void;
+    mocks.createTxn.mockReturnValue(new Promise((_, reject) => { fail = reject; }));
+    renderRecord();
+    fireEvent.click(await screen.findByText("Income"));
+    await user.type(await screen.findByPlaceholderText("e.g. Salary, Freelance, Dividend"), "Freelance");
+    await user.type(screen.getByPlaceholderText("0"), "2000");
+    await user.click(screen.getByRole("button", { name: "Add income" }));
+    await user.click(screen.getByRole("button", { name: "Add income" }));
+    expect(mocks.createTxn).toHaveBeenCalledTimes(1);
+    const opens = mocks.openMonth.mock.calls.length;
+    fail(new Error("Network Error"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Network Error");
+    await waitFor(() => expect(mocks.openMonth.mock.calls.length).toBeGreaterThan(opens));
+  });
+
+  it("loads all missing templates in one request", async () => {
+    mocks.getSettings.mockResolvedValue({ ...settings(), templates: { essential: ["Rent", "EMI"], flexible: [] } });
+    mocks.importTransactions.mockResolvedValue({ imported: 2, months: ["2026-08"] });
+    renderRecord();
+    fireEvent.click(await screen.findByText("Bare Minimum"));
+    fireEvent.click(await screen.findByRole("button", { name: "Load from templates (2)" }));
+    await waitFor(() => expect(mocks.importTransactions).toHaveBeenCalledTimes(1));
+    expect(mocks.importTransactions.mock.calls[0][0].map((r: { category: string }) => r.category)).toEqual(["Rent", "EMI"]);
+    expect(mocks.createTxn).not.toHaveBeenCalled();
   });
 
   it("sends income directly to reserves without creating a normal transaction", async () => {

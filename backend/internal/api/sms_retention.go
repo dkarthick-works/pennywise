@@ -37,6 +37,13 @@ func (s *Server) RunSMSRetention(ctx context.Context) {
 		if err != nil && ctx.Err() == nil {
 			log.Print("SMS payload retention cleanup failed; will retry")
 		}
+		// Idempotency keys share the seven-day window, so they share this loop.
+		cleanupCtx, cancel = context.WithTimeout(ctx, 15*time.Second)
+		_, err = s.q.DeleteExpiredIdempotencyKeys(cleanupCtx)
+		cancel()
+		if err != nil && ctx.Err() == nil {
+			log.Print("idempotency key cleanup failed; will retry")
+		}
 		select {
 		case <-ctx.Done():
 			return

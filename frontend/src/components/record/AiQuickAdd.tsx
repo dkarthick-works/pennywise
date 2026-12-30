@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createTxn, parseTransactions } from "../../api/ledger";
 import { currentDate } from "../../lib/dates";
+import { idempotentSender } from "../../lib/idempotency";
 import {
   KIND_LABEL,
   SECTION_LABEL,
@@ -54,6 +55,7 @@ export function AiQuickAdd({
   const [stacked, setStacked] = useState(false);
   const previewSeq = useRef(0);
   const inFlight = useRef(new Set<string>());
+  const senders = useRef(new Map<string, ReturnType<typeof idempotentSender>>());
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -125,7 +127,9 @@ export function AiQuickAdd({
     inFlight.current.add(row.clientId);
     setSavingIds((prev) => new Set([...prev, row.clientId]));
     try {
-      const created = await createTxn(body);
+      const send = senders.current.get(row.clientId) ?? idempotentSender();
+      senders.current.set(row.clientId, send);
+      const created = await send((key) => createTxn(body, key));
       onCreated(created);
       setRows((prev) => prev.filter((item) => item.clientId !== row.clientId));
       setStatus(`Saved ${created.category}`);

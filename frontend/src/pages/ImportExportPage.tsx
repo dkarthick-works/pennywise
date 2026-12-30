@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { exportChits, importChits } from "../api/chits";
 import { exportTransactions, importTransactions } from "../api/ledger";
+import { idempotentSender } from "../lib/idempotency";
 import { exportLents, importLents } from "../api/lents";
 import { AmountInput, DateCell, RowCategoryInput } from "../components/record/TableCells";
 import { IconCheck, IconDownload, IconExport, IconX } from "../components/ui/Icons";
@@ -165,10 +166,11 @@ export function ImportExportPage() {
     },
   });
 
+  const [sendImport] = useState(idempotentSender);
   const importMut = useMutation({
     mutationFn: async () => {
       const payload = toImportPayload(importRows);
-      return importTransactions(payload);
+      return sendImport((key) => importTransactions(payload, key));
     },
     onMutate: () => {
       setImportError("");

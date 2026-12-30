@@ -82,6 +82,15 @@ func (s *Server) handleOpenMonth(w http.ResponseWriter, r *http.Request) {
 		defer tx.Rollback(ctx)
 		qtx := s.q.WithTx(tx)
 
+		// The read above is only a shortcut; this claim decides who seeds.
+		claimed, err := qtx.ClaimMonthSeed(ctx, db.ClaimMonthSeedParams{UserID: uid, Month: month})
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, "could not open month")
+			return
+		}
+		if claimed == 0 {
+			tmpls = nil
+		}
 		first, _ := parseDate(month + "-01")
 		for _, t := range tmpls {
 			if _, err := qtx.InsertTransaction(ctx, db.InsertTransactionParams{
@@ -91,10 +100,6 @@ func (s *Server) handleOpenMonth(w http.ResponseWriter, r *http.Request) {
 				writeErr(w, http.StatusInternalServerError, "could not open month")
 				return
 			}
-		}
-		if _, err := qtx.MarkMonthSeeded(ctx, db.MarkMonthSeededParams{UserID: uid, Month: month}); err != nil {
-			writeErr(w, http.StatusInternalServerError, "could not open month")
-			return
 		}
 		if err := tx.Commit(ctx); err != nil {
 			writeErr(w, http.StatusInternalServerError, "could not open month")

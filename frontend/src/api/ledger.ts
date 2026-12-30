@@ -4,6 +4,7 @@
 import axios from "axios";
 import client from "./client";
 import { parseContentDisposition } from "../lib/export";
+import { idempotencyHeaders } from "../lib/idempotency";
 import type {
   Transaction,
   TransactionSearchResponse,
@@ -126,8 +127,17 @@ export async function exportTransactions(
   }
 }
 
-export const createTxn = (body: Omit<Transaction, "id" | "settled">) =>
-  client.post<Transaction>("/api/transactions", body).then((r) => r.data);
+export const createTxn = (body: Omit<Transaction, "id" | "settled">, key?: string) =>
+  client
+    .post<Transaction>("/api/transactions", body, { headers: idempotencyHeaders(key) })
+    .then((r) => r.data)
+    .catch((e) => {
+      if (axios.isAxiosError(e) && e.response?.data && typeof e.response.data === "object") {
+        const body = e.response.data as { error?: string };
+        throw new Error(body.error ?? "Could not save entry", { cause: e });
+      }
+      throw e;
+    });
 
 export const parseTransactions = (request: ParseTransactionsRequest) =>
   client
@@ -141,11 +151,11 @@ export const parseTransactions = (request: ParseTransactionsRequest) =>
       throw e;
     });
 
-export const importTransactions = (rows: ImportRowPayload[]) =>
-  client.post<ImportResult>("/api/transactions/import", { rows }).then((r) => r.data).catch((e) => {
+export const importTransactions = (rows: ImportRowPayload[], key?: string) =>
+  client.post<ImportResult>("/api/transactions/import", { rows }, { headers: idempotencyHeaders(key) }).then((r) => r.data).catch((e) => {
     if (axios.isAxiosError(e) && e.response?.data && typeof e.response.data === "object") {
       const body = e.response.data as { error?: string };
-      throw new Error(body.error ?? "Import failed");
+      throw new Error(body.error ?? "Import failed", { cause: e });
     }
     throw e;
   });

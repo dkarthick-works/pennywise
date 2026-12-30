@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { openMonth, createTxn, updateTxn, deleteTxn } from "../api/ledger";
+import { idempotentSender } from "../lib/idempotency";
 import { monthCode, shiftMonth, monthLabel, monthKey, defaultDraftDate, shiftDateToMonth } from "../lib/dates";
 import {
   invalidateMonthCaches,
@@ -138,8 +139,9 @@ export function RecordEntryPage({
     [qc]
   );
 
+  const [send] = useState(idempotentSender);
   const create = useMutation({
-    mutationFn: createTxn,
+    mutationFn: (body: Omit<Transaction, "id" | "settled">) => send((key) => createTxn(body, key)),
     onSuccess: (created) => {
       rememberCreated(created);
       setCategory("");

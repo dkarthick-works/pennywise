@@ -117,6 +117,10 @@ func (s *Server) handleImportTransactions(w http.ResponseWriter, r *http.Request
 	}
 	defer tx.Rollback(ctx)
 	qtx := s.q.WithTx(tx)
+	key, ok := claimIdempotencyKey(w, r, qtx, in)
+	if !ok {
+		return
+	}
 
 	monthSet := make(map[string]struct{})
 	for _, row := range in.Rows {
@@ -159,10 +163,15 @@ func (s *Server) handleImportTransactions(w http.ResponseWriter, r *http.Request
 	}
 	sort.Strings(months)
 
+	result := importResult{Imported: len(in.Rows), Months: months}
+	if err := saveIdempotentResponse(ctx, qtx, uid, key, result); err != nil {
+		writeErr(w, http.StatusInternalServerError, importFailedMessage)
+		return
+	}
 	if err := tx.Commit(ctx); err != nil {
 		writeErr(w, http.StatusInternalServerError, importFailedMessage)
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, importResult{Imported: len(in.Rows), Months: months})
+	writeJSON(w, http.StatusCreated, result)
 }

@@ -66,6 +66,10 @@ func (s *Server) handleCreateFundedExpense(w http.ResponseWriter, r *http.Reques
 	}
 	defer tx.Rollback(r.Context())
 	qtx := s.q.WithTx(tx)
+	key, ok := claimIdempotencyKey(w, r, qtx, input)
+	if !ok {
+		return
+	}
 	reserve, err := qtx.GetReserveForUserForUpdate(r.Context(), db.GetReserveForUserForUpdateParams{ID: reserveID, UserID: uid})
 	if err != nil {
 		writeReserveLookupError(w, err, "could not create funded expense")
@@ -112,11 +116,16 @@ func (s *Server) handleCreateFundedExpense(w http.ResponseWriter, r *http.Reques
 		writeErr(w, http.StatusInternalServerError, "could not create funded expense")
 		return
 	}
+	dto := reserveOperationDTO(operation, numericToJSONNumber(amount), []ReserveEntryDTO{{ID: withdrawal.ID.String(), ReserveID: reserveID.String(), ReserveName: reserve.Name, Direction: withdrawal.Direction, Amount: numericToJSONNumber(withdrawal.Amount)}})
+	if err := saveIdempotentResponse(r.Context(), qtx, uid, key, dto); err != nil {
+		writeErr(w, http.StatusInternalServerError, "could not create funded expense")
+		return
+	}
 	if err := tx.Commit(r.Context()); err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not create funded expense")
 		return
 	}
-	writeJSON(w, http.StatusCreated, reserveOperationDTO(operation, numericToJSONNumber(amount), []ReserveEntryDTO{{ID: withdrawal.ID.String(), ReserveID: reserveID.String(), ReserveName: reserve.Name, Direction: withdrawal.Direction, Amount: numericToJSONNumber(withdrawal.Amount)}}))
+	writeJSON(w, http.StatusCreated, dto)
 }
 
 func (s *Server) deleteFundedExpense(w http.ResponseWriter, r *http.Request, operation db.ReserveOperation, qtx *db.Queries) {

@@ -51,6 +51,10 @@ func (s *Server) handleCreateReserveIncomeTransfer(w http.ResponseWriter, r *htt
 	}
 	defer tx.Rollback(r.Context())
 	qtx := s.q.WithTx(tx)
+	key, ok := claimIdempotencyKey(w, r, qtx, input)
+	if !ok {
+		return
+	}
 	reserve, err := qtx.GetReserveForUserForUpdate(r.Context(), db.GetReserveForUserForUpdateParams{ID: reserveID, UserID: uid})
 	if err != nil {
 		writeReserveLookupError(w, err, "could not move reserve money to income")
@@ -92,11 +96,16 @@ func (s *Server) handleCreateReserveIncomeTransfer(w http.ResponseWriter, r *htt
 		writeErr(w, http.StatusInternalServerError, "could not move reserve money to income")
 		return
 	}
+	dto := reserveOperationDTO(operation, numericToJSONNumber(entry.Amount), []ReserveEntryDTO{{ID: entry.ID.String(), ReserveID: reserveID.String(), ReserveName: reserve.Name, Direction: entry.Direction, Amount: numericToJSONNumber(entry.Amount)}})
+	if err := saveIdempotentResponse(r.Context(), qtx, uid, key, dto); err != nil {
+		writeErr(w, http.StatusInternalServerError, "could not move reserve money to income")
+		return
+	}
 	if err := tx.Commit(r.Context()); err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not move reserve money to income")
 		return
 	}
-	writeJSON(w, http.StatusCreated, reserveOperationDTO(operation, numericToJSONNumber(entry.Amount), []ReserveEntryDTO{{ID: entry.ID.String(), ReserveID: reserveID.String(), ReserveName: reserve.Name, Direction: entry.Direction, Amount: numericToJSONNumber(entry.Amount)}}))
+	writeJSON(w, http.StatusCreated, dto)
 }
 
 func (s *Server) deleteReserveIncomeTransfer(w http.ResponseWriter, r *http.Request, operation db.ReserveOperation, qtx *db.Queries) {

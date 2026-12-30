@@ -193,6 +193,10 @@ func (s *Server) handleCreateTransaction(w http.ResponseWriter, r *http.Request)
 	}
 	defer tx.Rollback(r.Context())
 	qtx := s.q.WithTx(tx)
+	key, ok := claimIdempotencyKey(w, r, qtx, in)
+	if !ok {
+		return
+	}
 
 	var smsSource uuid.UUID
 	if in.SMSDraftID != "" {
@@ -248,14 +252,18 @@ func (s *Server) handleCreateTransaction(w http.ResponseWriter, r *http.Request)
 			return
 		}
 	}
-	if err := tx.Commit(r.Context()); err != nil {
-		writeErr(w, http.StatusInternalServerError, "could not create transaction")
-		return
-	}
 
 	dto := txnToDTO(created)
 	if in.Kind == "settlement" {
 		dto.Settles = in.Settles
+	}
+	if err := saveIdempotentResponse(r.Context(), qtx, userID(r), key, dto); err != nil {
+		writeErr(w, http.StatusInternalServerError, "could not create transaction")
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		writeErr(w, http.StatusInternalServerError, "could not create transaction")
+		return
 	}
 	writeJSON(w, http.StatusCreated, dto)
 }

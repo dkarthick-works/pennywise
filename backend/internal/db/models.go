@@ -169,6 +169,14 @@ type EventItem struct {
 	TransactionID pgtype.UUID        `json:"transaction_id"`
 }
 
+type IdempotencyKey struct {
+	UserID      uuid.UUID          `json:"user_id"`
+	Key         uuid.UUID          `json:"key"`
+	RequestHash []byte             `json:"request_hash"`
+	Response    []byte             `json:"response"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
 type Lent struct {
 	ID           uuid.UUID          `json:"id"`
 	UserID       uuid.UUID          `json:"user_id"`

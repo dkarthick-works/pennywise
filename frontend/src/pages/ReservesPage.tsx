@@ -28,6 +28,7 @@ import { ReserveIncomeTransferForm } from "../components/reserves/ReserveIncomeT
 import { ReserveSpendingForm } from "../components/reserves/ReserveSpendingForm";
 import { ReserveTransferForm } from "../components/reserves/ReserveTransferForm";
 import { IconArrowR, IconChevR, IconPlus, IconX } from "../components/ui/Icons";
+import { idempotentSender } from "../lib/idempotency";
 import { prettyDate } from "../lib/dates";
 import { money2 } from "../lib/money";
 import { invalidateAllTransactionCaches } from "../lib/monthCaches";
@@ -295,8 +296,10 @@ export function ReservesPage() {
   const convertIncome = useMutation({ mutationFn: (input: { id: string; allocations: ReserveAllocationInput[] }) => convertIncomeToReserves(input.id, input.allocations), retry: false, onSuccess: async () => { invalidateAllTransactionCaches(queryClient); await invalidateReserveData(); navigate("/record"); } });
   const spend = useMutation({ mutationFn: (input: ReserveSpendingInput) => createReserveSpending(input), retry: false, onSuccess: async () => { closeDialog(); await invalidateReserveData(); } });
   const updateSpend = useMutation({ mutationFn: ({ id, input }: { id: string; input: ReserveSpendingInput }) => updateReserveSpending(id, input), retry: false, onSuccess: async () => { closeDialog(); await invalidateReserveData(); } });
-  const incomeTransfer = useMutation({ mutationFn: (input: ReserveIncomeTransferInput) => createReserveIncomeTransfer(input), retry: false, onSuccess: async () => { closeDialog(); invalidateAllTransactionCaches(queryClient); await invalidateReserveData(); } });
-  const fundedExpense = useMutation({ mutationFn: (input: FundedExpenseInput) => createFundedExpense(input), retry: false, onSuccess: async () => { closeDialog(); invalidateAllTransactionCaches(queryClient); await invalidateReserveData(); } });
+  const [sendIncomeTransfer] = useState(idempotentSender);
+  const [sendFundedExpense] = useState(idempotentSender);
+  const incomeTransfer = useMutation({ mutationFn: (input: ReserveIncomeTransferInput) => sendIncomeTransfer((key) => createReserveIncomeTransfer(input, key)), retry: false, onError: invalidateReserveData, onSuccess: async () => { closeDialog(); invalidateAllTransactionCaches(queryClient); await invalidateReserveData(); } });
+  const fundedExpense = useMutation({ mutationFn: (input: FundedExpenseInput) => sendFundedExpense((key) => createFundedExpense(input, key)), retry: false, onError: invalidateReserveData, onSuccess: async () => { closeDialog(); invalidateAllTransactionCaches(queryClient); await invalidateReserveData(); } });
   const transfer = useMutation({ mutationFn: (input: ReserveTransferInput) => createReserveTransfer(input), retry: false, onSuccess: async () => { closeDialog(); await invalidateReserveData(); } });
   const archive = useMutation({ mutationFn: (id: string) => archiveReserve(id), retry: false, onSuccess: async () => { closeDialog(); await invalidateReserveData(); } });
   const removeReserve = useMutation({ mutationFn: (id: string) => deleteReserve(id), retry: false, onSuccess: async () => { closeDialog(); await invalidateReserveData(); } });

@@ -1,4 +1,5 @@
 import client from "./client";
+import { idempotencyHeaders } from "../lib/idempotency";
 import type { Section, Transaction } from "../types";
 
 export interface SMSDevice {
@@ -61,7 +62,7 @@ export async function saveSMSDraft(draft: SMSDraft, values: SMSDraftValues): Pro
 export async function approveSMSDraft(draft: SMSDraft, values: SMSDraftValues): Promise<Transaction> {
   return (await client.post<Transaction>("/api/transactions", {
     ...values, amount: Number(values.amount), sms_draft_id: draft.id, sms_draft_revision: draft.revision,
-  })).data;
+  }, { headers: idempotencyHeaders(draft.id) })).data; // a draft is approved at most once
 }
 export async function ignoreSMSDraft(draft: SMSDraft): Promise<void> {
   await client.post(`/api/sms/drafts/${draft.id}/ignore`, { revision: draft.revision });

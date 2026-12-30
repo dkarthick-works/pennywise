@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getTxnsByMonth, importTransactions, updateTxn } from "../../api/ledger";
 import { buildCopyLastMonthPlan, type CopyLastMonthPlan } from "../../lib/copyLastMonth";
 import { shiftMonth, monthLabel, MONTH_NAMES } from "../../lib/dates";
+import { idempotentSender, responseStatus } from "../../lib/idempotency";
 import { invalidateImportCaches } from "../../lib/monthCaches";
 import { IconDownload } from "../ui/Icons";
 import type { Section, Transaction } from "../../types";
@@ -75,6 +76,7 @@ export function CopyLastMonthButton({
   onCopied?: () => void;
 }) {
   const qc = useQueryClient();
+  const [send] = useState(idempotentSender);
   const [phase, setPhase] = useState<Phase>("idle");
   const [plan, setPlan] = useState<CopyLastMonthPlan | null>(null);
   const [status, setStatus] = useState<{ text: string; tone: "info" | "error" } | null>(null);
@@ -130,10 +132,19 @@ export function CopyLastMonthButton({
     let importedMonths: string[] = [];
     if (inserts.length > 0) {
       try {
-        const res = await importTransactions(inserts);
+        const res = await send((key) => importTransactions(inserts, key));
         importedMonths = res.months ?? [];
-      } catch {
-        settle({ text: "Couldn't copy transactions. No rows were added.", tone: "error" });
+      } catch (e) {
+        const code = responseStatus(e);
+        const rejected = code !== undefined && code >= 400 && code < 500 && code !== 409;
+        // Anything but a plain rejection may have been saved, so show the real rows.
+        if (!rejected) invalidateImportCaches(qc, [month]);
+        settle({
+          text: rejected
+            ? "Couldn't copy transactions. No rows were added."
+            : "Couldn't confirm the copy. Check this month's rows before trying again.",
+          tone: "error",
+        });
         return;
       }
     }

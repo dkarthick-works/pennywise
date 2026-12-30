@@ -4,8 +4,9 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   openMonth, getSettings,
-  createTxn, updateTxn, deleteTxn,
+  createTxn, importTransactions, updateTxn, deleteTxn,
 } from "../api/ledger";
+import { idempotentSender } from "../lib/idempotency";
 import { inr, money2 } from "../lib/money";
 import { budgetColor } from "../lib/money";
 import { monthCode, monthKey, shiftMonth, MONTH_NAMES, monthLabel, defaultDraftDate, prettyDate } from "../lib/dates";
@@ -290,16 +291,24 @@ function useRowMutations(month: string, section: Section) {
       invalidateEventCaches(qc);
     },
   });
+  const [send] = useState(idempotentSender);
   const add = useMutation({
-    mutationFn: (t: Omit<Transaction, "id" | "settled">) => createTxn(t),
+    mutationFn: (t: Omit<Transaction, "id" | "settled">) => send((key) => createTxn(t, key)),
     onSuccess: (created) => {
       invalidateMonthCaches(qc, month);
       const createdMonth = monthKey(created.date);
       if (createdMonth !== month) invalidateMonthCaches(qc, createdMonth);
       invalidateTransactionNameSuggestions(qc, created.section);
     },
+    // The row may have been saved even though the response was lost.
+    onError: () => invalidateMonthCaches(qc, month),
   });
   return { upd, del, add };
+}
+
+function SaveError({ error }: { error: Error | null }) {
+  if (!error) return null;
+  return <div role="alert" style={{ padding: "0 14px 12px", color: "var(--neg)", fontSize: 13 }}>{error.message}</div>;
 }
 
 // ─── Draft row — blank line for Essential / Subscriptions ─────────────────
@@ -400,14 +409,16 @@ function EssentialTile({ rows, section, month, settledSet, templates, onCopyPend
   const existingCats = new Set(rows.map((r) => r.category));
   const missing = templates.filter((label) => !existingCats.has(label));
 
+  const [sendTemplates] = useState(idempotentSender);
   const loadMut = useMutation({
     mutationFn: () =>
-      Promise.all(
-        missing.map((label) =>
-          createTxn({ section, category: label, amount: 0, date: `${month}-01`, kind: "cash" })
+      sendTemplates((key) =>
+        importTransactions(
+          missing.map((label) => ({ section, category: label, amount: 0, date: `${month}-01`, kind: "cash" as const })),
+          key
         )
       ),
-    onSuccess: () => invalidateMonthCaches(qc, month),
+    onSettled: () => invalidateMonthCaches(qc, month),
   });
 
   return (
@@ -478,6 +489,7 @@ function EssentialTile({ rows, section, month, settledSet, templates, onCopyPend
           onCopied={() => setStatusFilter(new Set())}
         />
       </div>
+      <SaveError error={add.error ?? loadMut.error} />
       <StatusLegend />
     </div>
   );
@@ -559,6 +571,7 @@ function FlexibleTile({ rows, section, month, settledSet, onCopyPendingChange }:
           onCopied={() => setStatusFilter(new Set())}
         />
       </div>
+      <SaveError error={add.error} />
       <StatusLegend />
     </div>
   );
@@ -673,7 +686,7 @@ function DailyTile({ rows, section, month, settledSet }: {
     // Callers may be click/submit handlers, which pass an event or the category
     // text. Only an explicit number is the amount from the field.
     const amount = typeof amt === "number" ? amt : draft.amount;
-    if (amountRejectedRef.current || amount < 0) return;
+    if (add.isPending || amountRejectedRef.current || amount < 0) return;
     if (!draft.category.trim() || !(amount > 0)) return;
     add.mutate(
       { section, category: draft.category.trim(), amount, date: draft.date || `${month}-01`, kind: "cash" },
@@ -775,6 +788,7 @@ function DailyTile({ rows, section, month, settledSet }: {
           </tbody>
         </table>
       </div>
+      <SaveError error={add.error} />
       <div style={{ padding: "10px 14px", borderTop: "1px solid var(--border-2)", fontSize: 12, color: "var(--ink-3)" }}>
         Tip — type at least 2 characters for suggestions, then use <span className="kbd">↑</span> <span className="kbd">↓</span> and <span className="kbd">Enter</span> to choose. New entries default to cash; tap the Status chip to flag Credit or a Settlement.
       </div>
@@ -834,7 +848,7 @@ function IncomeTile({ rows, month, onCopyPendingChange }: {
     // Callers may be click/submit handlers, which pass an event or the category
     // text. Only an explicit number is the amount from the field.
     const amount = typeof amt === "number" ? amt : draft.amount;
-    if (amountRejectedRef.current || amount < 0) return;
+    if (add.isPending || amountRejectedRef.current || amount < 0) return;
     if (!draft.category.trim() || !(amount > 0)) return;
     add.mutate(
       { section: "income", category: draft.category.trim(), amount, date: draft.date || `${month}-01`, kind: "cash" },
@@ -889,6 +903,7 @@ function IncomeTile({ rows, month, onCopyPendingChange }: {
                 </tbody>
               </table>
             </div>
+            <SaveError error={add.error} />
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "10px 12px", borderTop: "1px solid var(--border-2)" }}><CopyLastMonthButton section="income" month={month} currentTxns={rows} onPendingChange={onCopyPendingChange} /></div>
           </div>
         </section>

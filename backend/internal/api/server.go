@@ -76,7 +76,7 @@ func (s *Server) Router() http.Handler {
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   s.cfg.CORSOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "If-Match"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "If-Match", idempotencyHeader},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))

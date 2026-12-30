@@ -17,6 +17,11 @@ type Querier interface {
 	CategoryTextExistsForUser(ctx context.Context, arg CategoryTextExistsForUserParams) (bool, error)
 	ChitTransferChitPreflight(ctx context.Context, arg ChitTransferChitPreflightParams) (ChitTransferChitPreflightRow, error)
 	ChitTransferPreflight(ctx context.Context, userID uuid.UUID) (ChitTransferPreflightRow, error)
+	// Waits for an in-flight request with the same key, then returns 0 if it
+	// committed or claims the key if it rolled back.
+	ClaimIdempotencyKey(ctx context.Context, arg ClaimIdempotencyKeyParams) (int64, error)
+	// Returns 1 for the single caller that should seed the month, 0 for the rest.
+	ClaimMonthSeed(ctx context.Context, arg ClaimMonthSeedParams) (int64, error)
 	CountActiveReserves(ctx context.Context, userID uuid.UUID) (int64, error)
 	CountCategoryMappingsForGroup(ctx context.Context, arg CountCategoryMappingsForGroupParams) (int64, error)
 	CountInstallmentsForChit(ctx context.Context, chitID uuid.UUID) (int64, error)
@@ -31,6 +36,7 @@ type Querier interface {
 	DeleteChit(ctx context.Context, arg DeleteChitParams) (int64, error)
 	DeleteChitInstallment(ctx context.Context, arg DeleteChitInstallmentParams) (int64, error)
 	DeleteEventItemTransactions(ctx context.Context, arg DeleteEventItemTransactionsParams) error
+	DeleteExpiredIdempotencyKeys(ctx context.Context) (int64, error)
 	DeleteLent(ctx context.Context, arg DeleteLentParams) (int64, error)
 	DeleteMissingEventItems(ctx context.Context, arg DeleteMissingEventItemsParams) error
 	// Transactions of lines about to be dropped from the event.
@@ -57,6 +63,7 @@ type Querier interface {
 	GetChit(ctx context.Context, arg GetChitParams) (GetChitRow, error)
 	GetEvent(ctx context.Context, arg GetEventParams) (Event, error)
 	GetGeneratedReserveTransaction(ctx context.Context, arg GetGeneratedReserveTransactionParams) (ReserveOperationTransaction, error)
+	GetIdempotentResponse(ctx context.Context, arg GetIdempotentResponseParams) (GetIdempotentResponseRow, error)
 	GetIncomeTransactionForConversion(ctx context.Context, arg GetIncomeTransactionForConversionParams) (Transaction, error)
 	GetLent(ctx context.Context, arg GetLentParams) (GetLentRow, error)
 	GetMonthState(ctx context.Context, arg GetMonthStateParams) (MonthState, error)
@@ -155,6 +162,7 @@ type Querier interface {
 	ReserveBalance(ctx context.Context, reserveID uuid.UUID) (pgtype.Numeric, error)
 	ReserveNameExists(ctx context.Context, arg ReserveNameExistsParams) (bool, error)
 	SaveEventItem(ctx context.Context, arg SaveEventItemParams) error
+	SaveIdempotentResponse(ctx context.Context, arg SaveIdempotentResponseParams) error
 	SearchShortTransactionNameSuggestions(ctx context.Context, arg SearchShortTransactionNameSuggestionsParams) ([]string, error)
 	SearchTransactionNameSuggestions(ctx context.Context, arg SearchTransactionNameSuggestionsParams) ([]string, error)
 	SearchTransactions(ctx context.Context, arg SearchTransactionsParams) ([]SearchTransactionsRow, error)

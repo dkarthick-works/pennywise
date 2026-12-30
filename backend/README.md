@@ -807,6 +807,24 @@ Columns: `id`, `date`, `section`, `category`, `amount`, `currency`, `kind`.
 The `Content-Disposition` header carries the filename
 (`pennywise-transactions-{from}_{to}.csv`).
 
+### Safe retries (`Idempotency-Key`)
+
+`POST /api/transactions`, `/api/transactions/import`,
+`/api/reserve-operations/income-transfers` and
+`/api/reserve-operations/funded-expenses` accept an optional
+`Idempotency-Key: <uuid>` header. Send one key per logical entry and reuse it on
+every retry:
+
+- Same key, same payload: `201` with the original body; nothing is created again,
+  even if the row was later edited or deleted.
+- Same key, different payload or endpoint: `409`.
+- Malformed key: `400`. No header: the request is not protected from duplicates.
+
+Keys are unique per user, are claimed in the same database transaction as the
+write (a failed request never uses up its key), and expire after seven days.
+
+Handler: `internal/api/idempotency.go`.
+
 ### CSV import (`POST /api/transactions/import`)
 
 Bulk-creates normal transaction rows in one database transaction. Request
